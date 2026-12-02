@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DevOps Tools · Aula 06</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@600;700;800&display=swap">
+<style>
+/* ======================================================================
+   DESIGN SYSTEM — herdado da aula "Camada de Rede" (mesmo padrão visual
+   das aulas do Prof. Patrick). Deck vertical com scroll-snap, tema dark-tech.
+   ====================================================================== */
+:root{
+  color-scheme:dark;
+  --bg:#070b12; --bg-2:#0c131d; --surface:#121b27; --surface-2:#182434;
+  --border:#223049; --border-soft:#1a2436;
+  --text:#eef3f8; --text-dim:#9fb0c3; --text-faint:#62768a;
+  --blue:#2fb0e8; --blue-dim:#12719e; --navy:#0b3556;
+  --gold:#f2a93b; --green:#36c58f; --red:#ef5b5b;
+  --mono:'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --sans:'Inter', -apple-system, 'Segoe UI', sans-serif;
+  --disp:'Sora', 'Inter', sans-serif;
+  --radius:16px; --ease:cubic-bezier(.16,.8,.3,1);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%; background:var(--bg); color:var(--text); font-family:var(--sans); overflow:hidden;}
+::selection{background:var(--blue-dim); color:#fff;}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border); border-radius:4px;}
+a{color:var(--blue);}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+.bg-fx{position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% 10%, rgba(47,176,232,.10), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 90% 85%, rgba(242,169,59,.07), transparent 60%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:auto, auto, 42px 42px, 42px 42px;}
+
+/* ============================= DECK / NAV ============================= */
+.deck{position:relative; z-index:1; height:100vh; overflow-y:scroll; scroll-snap-type:y mandatory; scroll-behavior:smooth;}
+.slide{min-height:100vh; height:100vh; width:100%; scroll-snap-align:start; scroll-snap-stop:always;
+  display:flex; flex-direction:column; justify-content:center; align-items:center; padding:5vh 7vw; position:relative; overflow:hidden;}
+.slide-inner{width:100%; max-width:1180px; margin:0 auto; min-width:0;}
+
+.kicker{font-family:var(--mono); font-size:.76rem; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); font-weight:600;
+  display:flex; align-items:center; gap:.6em; margin-bottom:.8rem; flex-wrap:wrap;}
+.kicker::before{content:''; width:22px; height:2px; background:var(--gold); display:inline-block;}
+h1.title{font-family:var(--disp); font-weight:800; font-size:clamp(2rem,4.4vw,3.4rem); line-height:1.08; letter-spacing:-.01em; text-wrap:balance;}
+h2.stitle{font-family:var(--disp); font-weight:700; font-size:clamp(1.35rem,2.4vw,2rem); line-height:1.15; letter-spacing:-.01em; margin-bottom:.3rem; text-wrap:balance;}
+.subtitle{color:var(--text-dim); font-size:clamp(.9rem,1.05vw,1.05rem); max-width:70ch; line-height:1.55;}
+.subtitle b, .card p b, ol.steps b{color:var(--text);}
+.accent{color:var(--gold);} .accent-b{color:var(--blue);} .accent-g{color:var(--green);} .accent-r{color:var(--red);}
+
+.slide-no{position:fixed; left:7vw; bottom:4vh; z-index:5; font-family:var(--mono); font-size:.78rem; color:var(--text-faint); letter-spacing:.05em;}
+.slide-no b{color:var(--text);}
+.progress{position:fixed; top:0; left:0; height:2px; background:linear-gradient(90deg,var(--blue),var(--gold)); z-index:6; transition:width .4s var(--ease);}
+.dotnav{position:fixed; right:2.2vw; top:50%; transform:translateY(-50%); z-index:5; display:flex; flex-direction:column; gap:7px;}
+.dotnav button{width:7px; height:7px; border-radius:50%; border:1px solid var(--border); background:transparent; cursor:pointer; padding:0; transition:all .25s var(--ease);}
+.dotnav button:hover{border-color:var(--blue);}
+.dotnav button.active{background:var(--blue); border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,176,232,.18); transform:scale(1.3);}
+.hint{position:fixed; bottom:4vh; right:2.6vw; z-index:5; font-family:var(--mono); font-size:.7rem; color:var(--text-faint); display:flex; gap:.4em; align-items:center;}
+.hint kbd{border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-family:var(--mono); color:var(--text-dim);}
+
+.animate{opacity:0; transform:translateY(16px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+.slide.in-view .animate{opacity:1; transform:translateY(0);}
+.delay-1{transition-delay:.08s;} .delay-2{transition-delay:.16s;} .delay-3{transition-delay:.24s;} .delay-4{transition-delay:.32s;}
+@media (prefers-reduced-motion: reduce){ .animate{opacity:1; transform:none; transition:none;} .deck{scroll-behavior:auto;} }
+
+/* ============================= COMPONENTS ============================= */
+.card{background:linear-gradient(180deg,var(--surface),var(--bg-2)); border:1px solid var(--border-soft); border-radius:var(--radius); padding:1.1rem 1.25rem; min-width:0;}
+.card h3{font-family:var(--disp); font-size:.98rem; margin-bottom:.35rem; color:var(--text);}
+.card p, .card li{color:var(--text-dim); font-size:.84rem; line-height:1.5;}
+.card ul{padding-left:1.1rem; display:grid; gap:.25rem;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem;}
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:.9rem;}
+.grid-4{display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem;}
+.grid-5{display:grid; grid-template-columns:repeat(5,1fr); gap:.7rem;}
+.icon-chip{width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  background:rgba(47,176,232,.12); color:var(--blue); font-size:1.05rem; margin-bottom:.6rem; font-family:var(--mono); font-weight:700;}
+.icon-chip.g{background:rgba(242,169,59,.12); color:var(--gold);}
+
+.tbl-wrap{overflow-x:auto; min-width:0;}
+table.cmp{width:100%; border-collapse:collapse; font-size:.84rem;}
+table.cmp th{text-align:left; font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--blue); padding:.5rem .8rem; border-bottom:1px solid var(--border);}
+table.cmp td{padding:.55rem .8rem; border-bottom:1px solid var(--border-soft); color:var(--text-dim); vertical-align:top;}
+table.cmp tr:hover td{color:var(--text); background:rgba(255,255,255,.015);}
+table.cmp td:first-child{color:var(--text); font-weight:600;}
+
+.btn{font-family:var(--mono); font-size:.78rem; font-weight:600; letter-spacing:.03em; color:var(--bg);
+  background:linear-gradient(180deg,var(--blue),var(--blue-dim)); border:none; border-radius:9px; padding:.6rem 1.1rem; cursor:pointer;
+  transition:transform .15s var(--ease), box-shadow .15s var(--ease); box-shadow:0 4px 18px rgba(47,176,232,.25);}
+.btn:hover{transform:translateY(-2px); box-shadow:0 8px 22px rgba(47,176,232,.35);}
+.btn.ghost{background:transparent; color:var(--text-dim); border:1px solid var(--border); box-shadow:none;}
+.btn.ghost:hover{color:var(--text); border-color:var(--blue);}
+.btn.gold{background:linear-gradient(180deg,var(--gold),#c98520);}
+.btn:disabled{opacity:.35; cursor:not-allowed; transform:none; box-shadow:none;}
+.code{font-family:var(--mono); font-size:.82em; padding:.08rem .4rem; background:var(--surface-2); border:1px solid var(--border); border-radius:5px; color:var(--blue); white-space:nowrap;}
+
+/* ============================= CAPA ============================= */
+#s-capa{align-items:flex-start;}
+.capa-badge{display:inline-flex; gap:.5em; align-items:center; font-family:var(--mono); font-size:.76rem; color:var(--text-dim);
+  border:1px solid var(--border); padding:.4rem .9rem; border-radius:99px; margin-bottom:1.5rem;}
+.capa-badge span.dot{width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green);}
+.capa-foot{display:flex; gap:2.2rem; margin-top:2.4rem; color:var(--text-faint); font-size:.86rem; flex-wrap:wrap;}
+.capa-foot b{color:var(--text);}
+.capa-bits{position:absolute; right:4vw; top:50%; transform:translateY(-50%); font-family:var(--mono); color:rgba(47,176,232,.16);
+  font-size:1rem; line-height:1.75; text-align:right; user-select:none; pointer-events:none; white-space:pre;}
+
+/* ============================= SUMÁRIO ============================= */
+.toc{display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem 1.6rem; font-size:.84rem;}
+.toc a{display:flex; align-items:baseline; gap:.8rem; text-decoration:none; color:var(--text); padding:.28rem 0; border-bottom:1px solid var(--border-soft); transition:padding-left .2s var(--ease), color .2s;}
+.toc a:hover{padding-left:.5rem; color:var(--blue);}
+.toc a .n{font-family:var(--mono); color:var(--text-faint); font-size:.76rem; width:1.6em; flex-shrink:0;}
+.toc a .t{font-weight:500; font-size:.82rem;}
+.toc-group{font-family:var(--mono); font-size:.66rem; letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); margin:.6rem 0 .1rem;}
+
+/* ============================= CHECKLIST / AGENDA ============================= */
+.check-list{display:grid; gap:.5rem;}
+.check-item{display:flex; gap:.75rem; align-items:flex-start; background:var(--surface); border:1px solid var(--border-soft); border-radius:12px; padding:.7rem .9rem; cursor:pointer; transition:border-color .2s, background .2s;}
+.check-item input{appearance:none; width:20px; height:20px; border-radius:6px; border:1.5px solid var(--border); flex:none; margin-top:.1rem; display:grid; place-items:center; cursor:pointer; background:var(--surface-2);}
+.check-item input:checked{background:var(--green); border-color:var(--green);}
+.check-item input:checked::after{content:'✓'; color:#062014; font-weight:800; font-size:.8rem;}
+.check-item.done{border-color:rgba(54,197,143,.4); background:rgba(54,197,143,.05);}
+.check-item.done .ci-t{text-decoration:line-through; color:var(--text-faint);}
+.ci-t{font-size:.86rem; color:var(--text); font-weight:600;}
+.ci-d{font-size:.78rem; color:var(--text-dim); margin-top:.15rem; line-height:1.45;}
+.ci-time{margin-left:auto; font-family:var(--mono); font-size:.72rem; color:var(--gold); flex:none; padding-top:.15rem;}
+.check-meter{display:flex; align-items:center; gap:.8rem; margin-top:.8rem; font-family:var(--mono); font-size:.76rem; color:var(--text-dim);}
+.check-bar{flex:1; height:6px; border-radius:99px; background:var(--surface-2); overflow:hidden;}
+.check-bar span{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--green),var(--blue)); transition:width .4s var(--ease);}
+
+.agenda{display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin-top:1rem;}
+.ag{border-top:3px solid var(--blue); background:var(--surface); border-radius:0 0 12px 12px; padding:.75rem .9rem;}
+.ag .min{font-family:var(--mono); font-weight:700; color:var(--blue); font-size:.86rem;}
+.ag h4{font-family:var(--disp); font-size:.9rem; margin:.25rem 0; color:var(--text);}
+.ag p{font-size:.78rem; color:var(--text-dim); line-height:1.45;}
+.ag:nth-child(2){border-color:var(--gold);} .ag:nth-child(2) .min{color:var(--gold);}
+.ag:nth-child(3){border-color:var(--green);} .ag:nth-child(3) .min{color:var(--green);}
+.ag:nth-child(4){border-color:var(--text-faint);} .ag:nth-child(4) .min{color:var(--text-dim);}
+
+/* ============================= TIMELINE ============================= */
+.timeline{display:flex; gap:.8rem; margin-top:1.1rem;}
+.tl-item{flex:1; border-left:3px solid var(--blue); background:var(--surface); border-radius:0 10px 10px 0; padding:.75rem .9rem; min-width:0;}
+.tl-item .yr{font-family:var(--mono); font-weight:700; color:var(--blue); font-size:.92rem;}
+.tl-item p{color:var(--text-dim); font-size:.8rem; margin-top:.25rem; line-height:1.45;}
+.tl-item.hot{border-color:var(--red);} .tl-item.hot .yr{color:var(--red);}
+.tl-item.warn{border-color:var(--gold);} .tl-item.warn .yr{color:var(--gold);}
+.bignum-row{display:flex; gap:2.2rem; margin-top:1.2rem; flex-wrap:wrap;}
+.bignum .n{font-family:var(--disp); font-weight:800; font-size:clamp(1.6rem,3vw,2.3rem); color:var(--red); line-height:1;}
+.bignum .l{font-family:var(--mono); font-size:.7rem; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-top:.3rem;}
+
+/* ============================= MURO DA CONFUSÃO ============================= */
+.wall{display:grid; grid-template-columns:1fr 70px 1fr; gap:1rem; align-items:stretch; margin-top:1.1rem;}
+.wall .side{background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:1rem 1.1rem;}
+.wall .side h3{font-family:var(--disp); font-size:1rem; margin-bottom:.5rem;}
+.wall .side.dev h3{color:var(--blue);} .wall .side.ops h3{color:var(--gold);}
+.wall .side li{font-size:.84rem; color:var(--text-dim); line-height:1.5; margin-left:1rem;}
+.wall .brick{border-radius:10px; background:repeating-linear-gradient(0deg, var(--surface-2) 0 18px, var(--border) 18px 20px), var(--surface-2);
+  display:flex; align-items:center; justify-content:center; writing-mode:vertical-rl; font-family:var(--mono); font-size:.68rem; color:var(--text-dim); letter-spacing:.12em; text-transform:uppercase;}
+
+/* ============================= CALMS / 3 CAMINHOS ============================= */
+.calms .card .letter{font-family:var(--disp); font-weight:800; font-size:2rem; color:var(--blue); line-height:1;}
+.calms .card:nth-child(even) .letter{color:var(--gold);}
+.ways{display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; margin-top:1rem;}
+.way svg{width:100%; height:70px; display:block; margin-bottom:.6rem;}
+.way .lbl{font-family:var(--mono); font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint);}
+
+/* ============================= CICLO DEVOPS ============================= */
+.loop-wrap{display:grid; grid-template-columns:1.25fr 1fr; gap:1.4rem; align-items:center; margin-top:.8rem;}
+.loop-svg{width:100%; height:auto; display:block;}
+.loop-svg .seg{cursor:pointer;}
+.loop-svg .seg rect{fill:var(--surface-2); stroke:var(--border); stroke-width:1; transition:all .25s;}
+.loop-svg .seg text{font-family:var(--mono); font-size:11px; fill:var(--text-dim); text-anchor:middle; pointer-events:none;}
+.loop-svg .seg:hover rect, .loop-svg .seg:focus rect{stroke:var(--blue);}
+.loop-svg .seg.dev.active rect{fill:rgba(47,176,232,.2); stroke:var(--blue);}
+.loop-svg .seg.ops.active rect{fill:rgba(242,169,59,.18); stroke:var(--gold);}
+.loop-svg .seg.active text{fill:var(--text); font-weight:700;}
+.loop-svg .path{fill:none; stroke:var(--border); stroke-width:2; stroke-dasharray:5 6;}
+.loop-svg .side-l{font-family:var(--mono); font-size:10px; letter-spacing:.12em; fill:var(--text-faint); text-anchor:middle;}
+.phase-panel{background:linear-gradient(180deg,var(--surface),var(--bg-2)); border:1px solid var(--border-soft); border-radius:var(--radius); padding:1.1rem 1.3rem; min-height:230px;}
+.phase-panel h4{font-family:var(--disp); color:var(--gold); font-size:1.05rem; margin-bottom:.1rem;}
+.phase-panel .tag{font-family:var(--mono); font-size:.7rem; color:var(--text-faint); display:block; margin-bottom:.7rem;}
+.phase-panel p{font-size:.84rem; color:var(--text-dim); line-height:1.5;}
+.phase-panel .tools{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.7rem;}
+.phase-panel .tools span{font-family:var(--mono); font-size:.7rem; padding:.2rem .55rem; border-radius:99px; border:1px solid var(--border); color:var(--blue);}
+.phase-panel .week{margin-top:.8rem; font-size:.78rem; color:var(--green); font-family:var(--mono);}
+
+/* ============================= HANDS-ON ============================= */
+.slide.hands-on .kicker{color:var(--gold);}
+.mm-badge{display:inline-block; padding:.15rem .65rem; border-radius:999px; background:rgba(242,169,59,.14); border:1px solid rgba(242,169,59,.45); color:var(--gold); font-family:var(--mono); font-size:.68rem; letter-spacing:.04em; text-transform:none;}
+ol.steps{list-style:none; counter-reset:st; display:grid; gap:.5rem; margin-top:.3rem;}
+ol.steps li{counter-increment:st; display:flex; gap:.65rem; font-size:.84rem; color:var(--text-dim); line-height:1.45; align-items:flex-start;}
+ol.steps li::before{content:counter(st); flex:none; width:22px; height:22px; border-radius:50%; background:var(--gold); color:#101010; font-weight:700; font-size:.72rem; display:grid; place-items:center; margin-top:.1rem;}
+.hands-on .card{border-color:rgba(242,169,59,.28);}
+
+/* ============================= QUIZ / GABARITOS ============================= */
+.quiz-list{display:flex; flex-direction:column; gap:.5rem;}
+.qcard{border:1px solid var(--border-soft); border-radius:12px; background:var(--surface); overflow:hidden;}
+.qcard .qhead{display:flex; justify-content:space-between; align-items:center; padding:.65rem 1rem; cursor:pointer; gap:1rem; width:100%; background:none; border:none; text-align:left; color:inherit; font:inherit;}
+.qcard .qhead .qtext{font-size:.85rem; color:var(--text);}
+.qcard .qhead .qtag{font-family:var(--mono); font-size:.62rem; color:var(--text-faint); flex-shrink:0; margin-left:auto;}
+.qcard .qbody{max-height:0; overflow:hidden; transition:max-height .35s var(--ease);}
+.qcard.open .qbody{max-height:280px;}
+.qcard .qanswer{padding:.6rem 1rem 1rem; color:var(--text-dim); font-size:.8rem; line-height:1.5; border-top:1px solid var(--border-soft);}
+.qcard .qanswer b{color:var(--green);}
+.qcard .chev{transition:transform .3s var(--ease); color:var(--text-faint); font-family:var(--mono);}
+.qcard.open .chev{transform:rotate(45deg); color:var(--gold);}
+
+/* ============================= DRILL: É DEVOPS? ============================= */
+.drill{background:linear-gradient(180deg,var(--surface),var(--bg-2)); border:1px solid rgba(242,169,59,.28); border-radius:var(--radius); padding:1.3rem 1.4rem;}
+.drill-q{font-family:var(--disp); font-size:clamp(1rem,1.7vw,1.3rem); font-weight:700; color:var(--text); min-height:3.2em; line-height:1.35;}
+.drill-btns{display:flex; gap:.6rem; margin-top:1rem; flex-wrap:wrap;}
+.verdict{margin-top:.9rem; padding:.7rem .9rem; border-radius:10px; border:1px solid var(--border); background:var(--surface); font-size:.82rem; color:var(--text-dim); line-height:1.5; min-height:4.4em;}
+.verdict b.t{font-family:var(--mono); font-size:.85rem;}
+.verdict.ok{border-color:rgba(54,197,143,.5); background:rgba(54,197,143,.07);} .verdict.ok b.t{color:var(--green);}
+.verdict.no{border-color:rgba(239,91,91,.5); background:rgba(239,91,91,.07);} .verdict.no b.t{color:var(--red);}
+.verdict.warn{border-color:rgba(242,169,59,.5); background:rgba(242,169,59,.07);} .verdict.warn b.t{color:var(--gold);}
+.drill-score{font-family:var(--mono); font-size:.76rem; color:var(--gold); margin-top:.6rem;}
+
+/* ============================= GIT 3 ÁREAS ============================= */
+.areas{display:grid; grid-template-columns:repeat(3,1fr); gap:.7rem; margin-top:.9rem;}
+.area{background:var(--surface); border:1px solid var(--border-soft); border-radius:14px; padding:.8rem .9rem; min-height:150px; transition:box-shadow .3s;}
+.area h4{font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.15rem;}
+.area .sub{font-size:.72rem; color:var(--text-faint); margin-bottom:.6rem;}
+.area.wd h4{color:var(--red);} .area.st h4{color:var(--gold);} .area.rp h4{color:var(--green);}
+.area.flash{box-shadow:0 0 0 3px rgba(47,176,232,.25);}
+.fchip{display:inline-flex; align-items:center; gap:.35em; font-family:var(--mono); font-size:.72rem; padding:.25rem .55rem; border-radius:7px; margin:0 .3rem .3rem 0; border:1px solid var(--border);}
+.fchip.m{color:var(--red); border-color:rgba(239,91,91,.45); background:rgba(239,91,91,.07);}
+.fchip.s{color:var(--gold); border-color:rgba(242,169,59,.45); background:rgba(242,169,59,.07);}
+.commit-row{font-family:var(--mono); font-size:.7rem; color:var(--text-dim); padding:.2rem 0; border-bottom:1px solid var(--border-soft);}
+.commit-row .h{color:var(--gold);}
+.empty{font-size:.74rem; color:var(--text-faint); font-style:italic;}
+.git-ctrl{display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.8rem;}
+.term{margin-top:.8rem; background:#04070c; border:1px solid var(--border); border-radius:12px; padding:.7rem .9rem; font-family:var(--mono); font-size:.76rem; color:var(--text-dim); min-height:3.6em; white-space:pre-wrap; overflow-x:auto;}
+.term .p{color:var(--green);} .term .c{color:var(--text);} .term .e{color:var(--red);} .term .y{color:var(--gold);}
+
+/* ============================= CODE BLOCK ============================= */
+.codeblock{position:relative; background:#04070c; border:1px solid var(--border); border-radius:12px; min-width:0;}
+.codeblock pre{font-family:var(--mono); font-size:.74rem; line-height:1.6; color:var(--text); padding:.8rem 1rem; overflow:auto; max-height:52vh;}
+.codeblock pre .cm{color:var(--text-faint);}
+.codeblock .copy{position:absolute; top:.5rem; right:.5rem; font-family:var(--mono); font-size:.66rem; padding:.25rem .6rem; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-dim); cursor:pointer;}
+.codeblock .copy:hover{color:var(--blue); border-color:var(--blue);}
+.codeblock .cb-title{font-family:var(--mono); font-size:.66rem; color:var(--text-faint); padding:.5rem 1rem 0; letter-spacing:.06em; text-transform:uppercase;}
+
+/* ============================= COMMIT CHECKER ============================= */
+.ip-input{font-family:var(--mono); font-size:.88rem; padding:.6rem .8rem; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); width:100%;}
+.ip-input:focus{outline:none; border-color:var(--blue);}
+.input-row{display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;}
+.input-row .ip-input{flex:1; min-width:200px;}
+.chips{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.6rem;}
+.chip{font-family:var(--mono); font-size:.7rem; padding:.22rem .6rem; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-dim); cursor:pointer;}
+.chip:hover{border-color:var(--blue); color:var(--blue);}
+.types{display:grid; grid-template-columns:repeat(2,1fr); gap:.25rem .9rem; font-size:.78rem; color:var(--text-dim);}
+.types b{font-family:var(--mono); color:var(--blue); font-weight:600;}
+
+/* ============================= MISC ============================= */
+.warn-box{margin-top:1rem; font-size:.82rem; color:var(--text-dim); background:rgba(242,169,59,.07); border:1px solid rgba(242,169,59,.3); border-radius:10px; padding:.7rem .95rem; line-height:1.5;}
+.warn-box b{color:var(--gold);}
+.info-box{margin-top:1rem; font-size:.82rem; color:var(--text-dim); background:rgba(47,176,232,.07); border:1px solid rgba(47,176,232,.3); border-radius:10px; padding:.7rem .95rem; line-height:1.5;}
+.info-box b{color:var(--blue);}
+.refs-box{background:var(--surface); border:1px solid var(--border-soft); border-radius:12px; padding:.8rem 1rem; min-width:0;}
+.refs-box .refs-title{font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); margin-bottom:.5rem;}
+.refs-box ul{list-style:none; display:flex; flex-direction:column; gap:.4rem;}
+.refs-box a, .refs-box span.ref{color:var(--text-dim); text-decoration:none; font-size:.8rem; display:flex; align-items:baseline; gap:.5em; line-height:1.4;}
+.refs-box a:hover{color:var(--blue);}
+.refs-box .ext{color:var(--text-faint); font-family:var(--mono); font-size:.66rem; flex:none;}
+.cta-next{display:inline-flex; align-items:center; gap:.8rem; padding:1rem 1.6rem; border-radius:14px; border:1px solid var(--border); background:var(--surface); margin-top:1.4rem; flex-wrap:wrap;}
+.cta-next .arrow{font-size:1.3rem; color:var(--gold);}
+.deliver{display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.7rem;}
+.deliver span{font-family:var(--mono); font-size:.72rem; padding:.3rem .65rem; border-radius:8px; border:1px solid rgba(54,197,143,.4); background:rgba(54,197,143,.07); color:var(--green);}
+.tree{font-family:var(--mono); font-size:.76rem; line-height:1.6; color:var(--text-dim); white-space:pre; overflow-x:auto;}
+.tree b{color:var(--gold); font-weight:600;}
+
+/* ============================= RESPONSIVO ============================= */
+@media (max-width:860px){
+  html,body{overflow:auto;}
+  .deck{height:auto; overflow:visible; scroll-snap-type:none;}
+  .slide{height:auto; min-height:auto; padding:3.5rem 16px; overflow:visible;}
+  .grid-3,.grid-2,.grid-4,.grid-5,.ways,.loop-wrap,.areas,.agenda,.wall,.types{grid-template-columns:1fr;}
+  .wall .brick{writing-mode:horizontal-tb; padding:.5rem;}
+  .toc{grid-template-columns:1fr;}
+  .dotnav,.capa-bits,.hint,.slide-no{display:none;}
+  .timeline{flex-direction:column;}
+  .animate{opacity:1; transform:none;}
+}
+
+/* ============================= AUTOESTUDO (trilha, biblioteca, glossário, autoavaliação) ============================= */
+.slide.tall{justify-content:flex-start; overflow-y:auto; padding-top:6vh; padding-bottom:10vh;}
+table.trail td:nth-child(4){white-space:nowrap;}
+table.trail td{font-size:.8rem; line-height:1.45;}
+table.trail td:first-child{font-family:var(--mono); color:var(--text-faint); font-weight:600; width:2.2em;}
+table.trail td a{color:var(--blue); text-decoration:none;}
+table.trail td a:hover{text-decoration:underline;}
+table.trail .goal{color:var(--text);}
+.req{display:inline-block; font-family:var(--mono); font-size:.6rem; letter-spacing:.04em; padding:.1rem .45rem; border-radius:99px; border:1px solid var(--border); color:var(--text-faint); white-space:nowrap; margin-left:.3rem; vertical-align:1px;}
+.req.ob{color:var(--gold); border-color:rgba(242,169,59,.45); background:rgba(242,169,59,.08);}
+.lib h4{font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); margin:.2rem 0 .45rem;}
+.lib ul{list-style:none; display:grid; gap:.45rem;}
+.lib li{font-size:.8rem; color:var(--text-dim); line-height:1.45;}
+.lib li b{color:var(--text);}
+.lib li a{color:var(--blue); text-decoration:none;}
+.lib li a:hover{text-decoration:underline;}
+.lib .find{display:block; font-size:.74rem; color:var(--text-faint); margin-top:.1rem;}
+.gloss{display:grid; grid-template-columns:repeat(2,1fr); gap:.2rem 1.6rem; margin-top:.8rem;}
+.gloss div{border-bottom:1px solid var(--border-soft); padding:.4rem 0; min-width:0;}
+.gloss dt{font-family:var(--mono); color:var(--blue); font-size:.78rem; font-weight:600;}
+.gloss dd{font-size:.78rem; color:var(--text-dim); line-height:1.45; margin-top:.1rem;}
+.method{display:grid; grid-template-columns:repeat(4,1fr); gap:.7rem; margin-top:1rem;}
+.method .card .icon-chip{font-size:.9rem;}
+.review-hint{font-family:var(--mono); font-size:.7rem; color:var(--text-faint); margin-left:auto; flex:none; padding-top:.15rem;}
+@media (max-width:860px){ .gloss,.method{grid-template-columns:1fr;} .slide.tall{overflow-y:visible;} }
+
+/* ============================= AULA 04 — componentes reaproveitados ============================= */
+.opt{display:inline-flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--text-dim); background:var(--surface); border:1px solid var(--border-soft); border-radius:9px; padding:.4rem .7rem; cursor:pointer;}
+.opt input{accent-color:var(--gold);}
+.yaml-wrap{display:grid; grid-template-columns:1.1fr 1fr; gap:1.2rem; align-items:start; margin-top:.8rem;}
+pre.yaml{font-family:var(--mono); font-size:.76rem; line-height:1.55; background:#04070c; border:1px solid var(--border); border-radius:12px; padding:.6rem 0; overflow-x:auto; margin:0;}
+pre.yaml .yl{display:block; padding:0 .9rem; white-space:pre; cursor:pointer; color:var(--text-dim); border-left:3px solid transparent;}
+pre.yaml .yl:hover{background:rgba(47,176,232,.06);}
+pre.yaml .yl.hot{color:var(--text); background:rgba(242,169,59,.1); border-left-color:var(--gold);}
+pre.yaml .yk{color:var(--blue);} pre.yaml .cm2{color:var(--text-faint);}
+pre.yaml .yl:focus-visible{outline:2px solid var(--gold); outline-offset:-2px;}
+
+.cd-flow{display:grid; gap:.55rem; margin-top:1rem;}
+.cd-row{display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border-soft); border-radius:12px; padding:.55rem .8rem;}
+.cd-lbl{font-family:var(--disp); font-weight:700; font-size:.84rem; width:11.5rem; flex:none; color:var(--text);}
+.cd-st{font-family:var(--mono); font-size:.72rem; padding:.25rem .55rem; border-radius:7px; border:1px solid var(--border); color:var(--text-dim);}
+.cd-st.gate{color:var(--gold); border-color:rgba(242,169,59,.5); background:rgba(242,169,59,.08);}
+.cd-st.auto{color:var(--green); border-color:rgba(54,197,143,.5); background:rgba(54,197,143,.08);}
+.cd-ar{color:var(--text-faint); font-family:var(--mono); font-size:.75rem;}
+
+.dep-ctrl{display:flex; flex-wrap:wrap; gap:.6rem .9rem; align-items:center; margin-top:.9rem;}
+.seg-btns{display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; flex-wrap:wrap;}
+.segb{font-family:var(--mono); font-size:.74rem; padding:.5rem .8rem; background:var(--surface); color:var(--text-dim); border:none; border-right:1px solid var(--border); cursor:pointer;}
+.segb:last-child{border-right:none;}
+.segb[aria-pressed="true"]{background:rgba(47,176,232,.16); color:var(--blue); font-weight:700;}
+.dep-stage{background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:.9rem 1rem; min-width:0;}
+.dep-router{display:flex; align-items:center; gap:.7rem; font-family:var(--mono); font-size:.74rem; color:var(--text-dim);}
+.dep-bar{flex:1; display:flex; height:22px; border-radius:6px; overflow:hidden; background:var(--surface-2); border:1px solid var(--border);}
+.dep-bar span{display:flex; align-items:center; justify-content:center; font-size:.66rem; font-weight:700; white-space:nowrap; overflow:hidden; transition:width .5s var(--ease);}
+#depV1{background:rgba(47,176,232,.3); color:var(--text);} #depV2{background:rgba(54,197,143,.35); color:var(--text);}
+#depV2.bad{background:rgba(239,91,91,.45);}
+.dep-servers{display:grid; grid-template-columns:repeat(4,1fr); gap:.45rem; margin-top:.8rem;}
+.dep-servers .grp{grid-column:1/-1; font-family:var(--mono); font-size:.64rem; letter-spacing:.08em; color:var(--text-faint); text-transform:uppercase; margin-top:.2rem;}
+.srv{border:1px solid var(--border); border-radius:10px; padding:.5rem .4rem; text-align:center; font-family:var(--mono); font-size:.72rem; color:var(--text-faint); background:var(--bg-2); transition:all .35s var(--ease); min-height:3.3em;}
+.srv b{display:block; font-size:.84rem;}
+.srv.v1{border-color:rgba(47,176,232,.55); color:var(--blue); background:rgba(47,176,232,.08);}
+.srv.v2{border-color:rgba(54,197,143,.55); color:var(--green); background:rgba(54,197,143,.08);}
+.srv.err{border-color:rgba(239,91,91,.6); color:var(--red); background:rgba(239,91,91,.08);}
+.srv.start{border-color:rgba(242,169,59,.55); color:var(--gold); border-style:dashed;}
+.srv.off{opacity:.45;}
+.srv.idle{opacity:.6; border-style:dotted;}
+.dep-metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; margin-top:.8rem;}
+.dep-metrics div{background:var(--bg-2); border:1px solid var(--border-soft); border-radius:10px; padding:.5rem .6rem;}
+.dep-metrics b{display:block; font-family:var(--disp); font-size:1.15rem; color:var(--text); font-variant-numeric:tabular-nums;}
+.dep-metrics span{font-size:.68rem; color:var(--text-faint);}
+.dep-metrics b.bad{color:var(--red);} .dep-metrics b.good{color:var(--green);}
+
+.flow4{display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:.6rem; align-items:center; margin-top:1rem;}
+.f4{background:var(--surface); border:1px solid var(--border-soft); border-radius:14px; padding:.9rem 1rem; min-width:0;}
+.f4-ic{font-size:1.4rem;} .f4 h4{font-family:var(--disp); font-size:.95rem; margin:.3rem 0 .2rem;} .f4 p{font-size:.8rem; color:var(--text-dim); line-height:1.45;}
+.f4-ar{font-family:var(--mono); font-size:.72rem; color:var(--gold); text-align:center;}
+
+.k8s-diag{margin-top:.8rem; background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:.5rem .8rem; overflow-x:auto;}
+.k8s-diag svg{width:100%; min-width:560px; height:auto; display:block; max-height:34vh;}
+.k8t{font-family:'JetBrains Mono', monospace; font-size:11px; fill:var(--text-dim);}
+.k8t.c{text-anchor:middle;} .k8t.b{fill:var(--text); font-weight:700; font-size:12px;} .k8t.q{fill:var(--text-faint); font-size:10px; letter-spacing:.06em;}
+
+@media (max-width:860px){ .yaml-wrap,.flow4,.dep-metrics{grid-template-columns:1fr;} .f4-ar{transform:rotate(90deg);} .cd-lbl{width:100%;} .dep-servers{grid-template-columns:repeat(2,1fr);} }
+.ctx{margin-top:.8rem; padding:.65rem .95rem; border-left:3px solid var(--gold); background:rgba(242,169,59,.07); border-radius:0 10px 10px 0; font-size:.88rem; color:var(--text-dim); line-height:1.55; max-width:95ch;}
+.ctx b{color:var(--text);}
+.ctx b.tag{display:inline-block; font-family:var(--mono); font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin-right:.5rem;}
+.deep{margin-top:.9rem; display:flex; flex-wrap:wrap; gap:.35rem 1rem; align-items:baseline; font-size:.8rem; color:var(--text-faint); border-top:1px dashed var(--border); padding-top:.6rem;}
+.deep > span:first-child{font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--blue);}
+.deep a{color:var(--blue); text-decoration:none;}
+.deep a:hover{text-decoration:underline;}
+.deep a::after{content:' ↗'; font-size:.75em; color:var(--text-faint);}
+.deep .ref{color:var(--text-dim);}
+.card p.ex{margin-top:.45rem; padding-top:.45rem; border-top:1px dashed var(--border-soft); font-size:.78rem;}
+.card p.ex b{color:var(--gold);}
+/* ============================= CHECKPOINT PASSO A PASSO ============================= */
+.who{display:inline-block; font-family:var(--mono); font-size:.66rem; font-weight:700; padding:.08rem .45rem; border-radius:6px; margin-right:.3rem; vertical-align:1px;}
+.who.a{background:rgba(47,176,232,.16); color:var(--blue); border:1px solid rgba(47,176,232,.45);}
+.who.b{background:rgba(54,197,143,.14); color:var(--green); border:1px solid rgba(54,197,143,.45);}
+.who.ab{background:rgba(242,169,59,.14); color:var(--gold); border:1px solid rgba(242,169,59,.45);}
+ol.cp-steps{list-style:none; counter-reset:cp; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; margin-top:.9rem;}
+ol.cp-steps[start="6"]{counter-reset:cp 5;}
+ol.cp-steps > li{counter-increment:cp; position:relative; background:var(--surface); border:1px solid rgba(242,169,59,.28); border-radius:12px; padding:.7rem .9rem .7rem 2.6rem; min-width:0;}
+ol.cp-steps > li::before{content:counter(cp); position:absolute; left:.75rem; top:.7rem; width:24px; height:24px; border-radius:50%; background:var(--gold); color:#101010; font-weight:800; font-size:.75rem; display:grid; place-items:center;}
+ol.cp-steps > li.wide{grid-column:1/-1;}
+.cp-h{font-family:var(--disp); font-weight:700; font-size:.9rem; color:var(--text); margin-bottom:.3rem;}
+ol.cp-steps p{font-size:.8rem; color:var(--text-dim); line-height:1.5; margin-top:.3rem;}
+ol.cp-steps p a{color:var(--blue);}
+ol.cp-steps .tree{font-size:.72rem; background:#04070c; border:1px solid var(--border); border-radius:8px; padding:.45rem .6rem; margin-top:.35rem; overflow-x:auto;}
+ol.cp-steps p.ok{color:var(--green); font-size:.76rem;}
+.tree .cm2{color:var(--text-faint);}
+@media (max-width:860px){ ol.cp-steps{grid-template-columns:1fr;} }
+#s-cp-codigo .cb-title{text-transform:none; letter-spacing:.02em;}
+
+/* ============================= AULA 05 — componentes novos ============================= */
+/* Simulador do ciclo do Terraform */
+.tf-ctrl{display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; margin-top:.9rem;}
+.tf-ctrl .sep{width:1px; height:26px; background:var(--border); margin:0 .3rem;}
+.tf-ctrl .btn{padding:.5rem .85rem; font-size:.74rem;}
+.tf-cols{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin-top:.8rem;}
+.tf-col{background:var(--surface); border:1px solid var(--border-soft); border-radius:14px; padding:.75rem .85rem; min-height:132px; min-width:0; transition:box-shadow .3s;}
+.tf-col h4{font-family:var(--mono); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.15rem;}
+.tf-col .sub{font-size:.7rem; color:var(--text-faint); margin-bottom:.5rem;}
+.tf-col.code h4{color:var(--blue);} .tf-col.state h4{color:var(--gold);} .tf-col.real h4{color:var(--green);}
+.tf-col.flash{box-shadow:0 0 0 3px rgba(242,169,59,.28);}
+.res{display:flex; align-items:center; gap:.4rem; font-family:var(--mono); font-size:.72rem; padding:.28rem .5rem; border-radius:7px; margin:0 0 .3rem; border:1px solid var(--border); color:var(--text-dim); background:var(--bg-2);}
+.res b{color:var(--text); font-weight:600;}
+.res.ok{border-color:rgba(54,197,143,.45);}
+.res.diff{border-color:rgba(242,169,59,.55); color:var(--gold);}
+.res.gone{border-style:dashed; opacity:.55; text-decoration:line-through;}
+.tf-term{max-height:28vh; overflow-y:auto;}
+.term .b{color:var(--blue);}
+
+/* Pilha IaC (provisionamento x configuração) */
+.stack{display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:.6rem; align-items:stretch; margin-top:1rem;}
+.stack .f4{display:flex; flex-direction:column;}
+.stack .tools{display:flex; flex-wrap:wrap; gap:.3rem; margin-top:auto; padding-top:.5rem;}
+.stack .tools span{font-family:var(--mono); font-size:.66rem; padding:.18rem .5rem; border-radius:99px; border:1px solid var(--border); color:var(--blue);}
+.stack .f4-ar{align-self:center;}
+
+/* Código lado a lado */
+.vs{display:grid; grid-template-columns:1fr 1fr; gap:.9rem; margin-top:.9rem; align-items:start;}
+.vs .lbl{font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.35rem;}
+.vs .lbl.imp{color:var(--red);} .vs .lbl.dec{color:var(--green);}
+
+/* Símbolos do plan */
+.sym{font-family:var(--mono); font-weight:700; font-size:.95rem;}
+.sym.add{color:var(--green);} .sym.chg{color:var(--gold);} .sym.rep{color:var(--blue);} .sym.del{color:var(--red);}
+
+.grid-2 > div, .grid-3 > div{min-width:0;}
+.vs > div, .drill-q{min-width:0;}
+@media (max-width:860px){ .grid-2[style*="grid-template-columns"], .yaml-wrap[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr) !important;} ol.cp-steps{grid-template-columns:minmax(0,1fr);} .drill-q{overflow-wrap:anywhere;} .code{white-space:normal; overflow-wrap:anywhere;} }
+@media (max-width:860px){ .tf-cols,.stack,.vs{grid-template-columns:1fr;} .stack .f4-ar{transform:rotate(90deg);} .tf-ctrl .sep{display:none;} }
+
+/* ============================= AULA 06 — componentes novos ============================= */
+/* Contador x rate() */
+.rate-ctrl{display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.9rem;}
+.rate-ctrl .btn{padding:.5rem .85rem; font-size:.74rem;}
+.rate-ctrl .btn[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold),#c98520); color:var(--bg); border-color:transparent;}
+.rate-wrap{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:.9rem; margin-top:.8rem; align-items:start;}
+.chart{background:var(--surface); border:1px solid var(--border-soft); border-radius:14px; padding:.55rem .8rem .4rem; min-width:0;}
+.chart + .chart{margin-top:.6rem;}
+.chart .ct{font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; display:flex; justify-content:space-between; gap:.5rem;}
+.chart .ct b{font-weight:700;} .chart .ct span{color:var(--text-faint); text-transform:none; letter-spacing:0;}
+.chart .fig{position:relative; height:118px;}
+.chart .fig svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.chart.c1 .ct b{color:var(--gold);} .chart.c2 .ct b{color:var(--green);}
+
+/* Arquitetura Prometheus */
+.arch{margin-top:.8rem; background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:.5rem .8rem; overflow-x:auto;}
+.arch svg{width:100%; min-width:620px; height:auto; display:block; max-height:36vh;}
+
+/* Sinais de ouro */
+.signals{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.7rem; margin-top:.9rem;}
+.signals .card .q{font-family:var(--mono); font-size:.68rem; color:var(--blue); margin-top:.5rem; padding-top:.45rem; border-top:1px dashed var(--border-soft); overflow-wrap:anywhere;}
+.drill-btns.four .btn{padding:.5rem .8rem;}
+
+/* Estados do alerta */
+.st-inactive{color:var(--green)!important; border-color:rgba(54,197,143,.5)!important;}
+.st-pending{color:var(--gold)!important; border-color:rgba(242,169,59,.55)!important; background:rgba(242,169,59,.08)!important;}
+.st-firing{color:var(--red)!important; border-color:rgba(239,91,91,.6)!important; background:rgba(239,91,91,.08)!important;}
+
+/* Jornada da disciplina */
+.journey{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; margin-top:1.1rem;}
+.journey > div{border-top:3px solid var(--blue); background:var(--surface); border-radius:0 0 10px 10px; padding:.6rem .7rem;}
+.journey > div:nth-child(even){border-color:var(--gold);}
+.journey .v{font-family:var(--mono); font-weight:700; font-size:.8rem; color:var(--blue);}
+.journey > div:nth-child(even) .v{color:var(--gold);}
+.journey p{font-size:.74rem; color:var(--text-dim); line-height:1.4; margin-top:.2rem;}
+.journey > div.last{border-color:var(--green);} .journey > div.last .v{color:var(--green);}
+
+@media (max-width:860px){ .rate-wrap,.signals,.journey{grid-template-columns:minmax(0,1fr);} }
+</style>
+</head>
+<body>
+<div class="bg-fx"></div>
+<div class="progress" id="progress"></div>
+<div class="slide-no" id="slideNo">01 <span style="color:var(--text-faint)">/</span> <b id="totalNo">--</b></div>
+<div class="dotnav" id="dotnav"></div>
+<div class="hint"><kbd>↑</kbd><kbd>↓</kbd> navegar &nbsp;·&nbsp; <kbd>Esc</kbd> topo</div>
+
+<div class="deck" id="deck">
+
+  <!-- ============================================================ CAPA -->
+  <section class="slide" id="s-capa">
+    <div class="slide-inner">
+      <div class="capa-badge animate"><span class="dot"></span> DEVOPS TOOLS · ADS 5º PERÍODO · AULA 06 · 09/12/2026</div>
+      <h1 class="title animate delay-1"><span class="accent-b">Monitoramento</span>, logging<br>e <span class="accent">ChatOps</span></h1>
+      <p class="subtitle animate delay-2">Como enxergar a aplicação rodando: medir requisições, latência e erros, montar um painel, disparar um alerta antes do cliente reclamar e avisar o time no chat. E a entrega final do TaskFlow.</p>
+      <div class="capa-foot animate delay-3">
+        <div><b>Prof. Patrick José Cardoso</b><br>Análise e Desenvolvimento de Sistemas · UNIPAR</div>
+        <div><b>Semana 6 de 6 · Unidade II</b><br>1 h síncrona + ~5h40 de autoestudo</div>
+        <div><b>Entrega final</b><br>Tag v1.0 + vídeo até 15/12, 23h59</div>
+      </div>
+    </div>
+    <div class="capa-bits">GET /metrics
+http_requests_total 400
+$ docker compose up -d
+prometheus  ✓   grafana  ✓
+ALERT TaskFlowFora firing
+→ #alertas no Discord</div>
+  </section>
+
+  <!-- ============================================================ SUMÁRIO -->
+  <section class="slide" id="s-toc">
+    <div class="slide-inner">
+      <div class="kicker animate">Roteiro da aula</div>
+      <h2 class="stitle animate delay-1">O que você vai encontrar neste material</h2>
+      <div class="toc animate delay-2" style="margin-top:.8rem;">
+        <div>
+          <div class="toc-group">Antes de começar</div>
+          <a href="#s-prep"><span class="n"></span><span class="t">Checklist antes do encontro</span></a>
+          <a href="#s-agenda"><span class="n"></span><span class="t">Roteiro do encontro de hoje</span></a>
+          <a href="#s-revisao"><span class="n"></span><span class="t">Revisão relâmpago da Aula 05</span></a>
+          <a href="#s-gancho"><span class="n"></span><span class="t">Quem avisou foi o cliente</span></a>
+          <div class="toc-group">Conceitos</div>
+          <a href="#s-monitorar"><span class="n"></span><span class="t">Métricas, logs e traces</span></a>
+          <a href="#s-sinais"><span class="n"></span><span class="t">Os 4 sinais de ouro</span></a>
+          <div class="toc-group">Métricas com Prometheus</div>
+          <a href="#s-prometheus"><span class="n"></span><span class="t">Como o Prometheus funciona</span></a>
+          <a href="#s-metricas"><span class="n"></span><span class="t">Anatomia do /metrics</span></a>
+          <a href="#s-mm-metrics"><span class="n"></span><span class="t">🛠️ /metrics no TaskFlow</span></a>
+          <a href="#s-promql"><span class="n"></span><span class="t">Simulador: contador e rate()</span></a>
+        </div>
+        <div>
+          <div class="toc-group">Painel e alertas</div>
+          <a href="#s-compose"><span class="n"></span><span class="t">A stack em docker compose</span></a>
+          <a href="#s-mm-stack"><span class="n"></span><span class="t">🛠️ Subir a stack no Killercoda</span></a>
+          <a href="#s-grafana"><span class="n"></span><span class="t">Dashboard no Grafana</span></a>
+          <a href="#s-alertas"><span class="n"></span><span class="t">Regras de alerta</span></a>
+          <a href="#s-alertas-bons"><span class="n"></span><span class="t">Treino: alerta bom ou ruído?</span></a>
+          <div class="toc-group">Logs e ChatOps</div>
+          <a href="#s-logs"><span class="n"></span><span class="t">Logs: ELK e Loki</span></a>
+          <a href="#s-chatops"><span class="n"></span><span class="t">ChatOps: o time avisado no chat</span></a>
+          <a href="#s-mm-chatops"><span class="n"></span><span class="t">🛠️ Alerta e deploy no Discord</span></a>
+          <a href="#s-observabilidade"><span class="n"></span><span class="t">Monitoramento × observabilidade</span></a>
+        </div>
+        <div>
+          <div class="toc-group">Autoestudo e entrega final</div>
+          <a href="#s-pbl"><span class="n"></span><span class="t">Situação-problema: ComeBem</span></a>
+          <a href="#s-lab"><span class="n"></span><span class="t">Laboratório: PromQL e LogQL</span></a>
+          <a href="#s-projeto"><span class="n"></span><span class="t">TaskFlow: checkpoint 6 (v1.0)</span></a>
+          <a href="#s-cp1"><span class="n"></span><span class="t">🛠️ Checkpoint 6 passo a passo</span></a>
+          <a href="#s-entrega"><span class="n"></span><span class="t">Entrega final: rubrica e vídeo</span></a>
+          <a href="#s-cp-check"><span class="n"></span><span class="t">Conferência final</span></a>
+          <a href="#s-plano"><span class="n"></span><span class="t">Seu plano da semana</span></a>
+          <a href="#s-trilha"><span class="n"></span><span class="t">Trilha de estudo da semana</span></a>
+          <a href="#s-fontes"><span class="n"></span><span class="t">Biblioteca: livros e documentação</span></a>
+          <a href="#s-glossario"><span class="n"></span><span class="t">Glossário da aula</span></a>
+          <a href="#s-autoavaliacao"><span class="n"></span><span class="t">Autoavaliação</span></a>
+          <a href="#s-quiz"><span class="n"></span><span class="t">Quiz de fixação</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PREP -->
+  <section class="slide hands-on" id="s-prep">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Antes do encontro <span class="mm-badge">⏱ 20 min · faça antes de 09/12</span></div>
+      <h2 class="stitle animate delay-1">Chegue com o checkpoint 5 entregue e um canal no Discord</h2>
+      <p class="subtitle animate delay-2">Hoje o TaskFlow ganha métricas, painel, alerta e aviso no chat. Confira estes itens antes da aula (fica salvo neste navegador).</p>
+      <div class="grid-2 animate delay-3" style="margin-top:1rem; align-items:start;">
+        <div class="check-list" data-check="prep">
+          <label class="check-item"><input type="checkbox" id="p6a"><div><div class="ci-t">Checkpoint 5 entregue (tag v0.5)</div><div class="ci-d">CI verde, imagem publicada pelo CD e a infraestrutura em <span class="code">infra/</span>. Hoje vem a última camada.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="p6b"><div><div class="ci-t">Testou o docker compose no Killercoda</div><div class="ci-d">No <a href="https://killercoda.com/playgrounds" target="_blank" rel="noopener">Ubuntu Playground</a>, rode <span class="code">docker compose version</span>. A stack de monitoramento sobe com ele.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="p6c"><div><div class="ci-t">Criou um servidor no Discord para a dupla</div><div class="ci-d">Gratuito. Crie um canal <span class="code">#alertas</span>. Vamos gerar um <b>webhook</b> nele durante a aula. Quem preferir pode usar Slack.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="p6d"><div><div class="ci-t">Leu o capítulo "Monitoring Distributed Systems"</div><div class="ci-d"><a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">Google SRE Book</a>, gratuito on-line. Pelo menos a seção dos 4 sinais de ouro.</div></div></label>
+        </div>
+        <div class="card">
+          <h3 class="accent">Última aula, última camada</h3>
+          <p>O TaskFlow já tem versionamento, colaboração, CI, container, CD e infraestrutura como código. Falta saber <b>se ele está funcionando agora</b>. É o assunto de hoje, e fecha o projeto na tag <span class="code">v1.0</span>.</p>
+          <div class="info-box"><b>Entrega final:</b> tag <span class="code">v1.0</span>, README técnico completo e um vídeo de até 5 minutos. Tudo explicado nos slides <span class="sref" data-s="s-projeto"></span> a <span class="sref" data-s="s-cp-check"></span>.</div>
+          <div class="check-meter" id="prepMeter"><span>0/4</span><div class="check-bar"><span></span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ AGENDA -->
+  <section class="slide" id="s-agenda">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Encontro síncrono · Google Meet · 09/12</div>
+      <h2 class="stitle animate delay-1">Como serão os 60 minutos de hoje</h2>
+      <div class="agenda animate delay-2">
+        <div class="ag"><div class="min">0–10 min</div><h4>Gancho</h4><p>"Quem avisou que o sistema caiu foi o cliente, pelo Instagram." Você só melhora o que mede.</p></div>
+        <div class="ag"><div class="min">10–35 min</div><h4>Demonstração</h4><p>TaskFlow + Prometheus + Grafana em <span class="code">docker compose</span>: o <span class="code">/metrics</span>, um painel, um alerta disparando e a mensagem chegando no Discord.</p></div>
+        <div class="ag"><div class="min">35–50 min</div><h4>Discussão</h4><p>Monitoramento × observabilidade, os 4 sinais de ouro e alertas que acordam alguém sem motivo.</p></div>
+        <div class="ag"><div class="min">50–60 min</div><h4>Entrega final</h4><p>Checklist da tag <span class="code">v1.0</span>, rubrica de avaliação e roteiro do vídeo de 5 minutos.</p></div>
+      </div>
+      <div class="warn-box animate delay-3"><b>Pergunta para pensar antes da aula:</b> se o TaskFlow ficasse lento agora, às 12h, quem perceberia primeiro: você ou o usuário? Com que informação você descobriria a causa?</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ REVISÃO -->
+  <section class="slide" id="s-revisao">
+    <div class="slide-inner" style="max-width:960px;">
+      <div class="kicker animate"><span class="knum"></span>Revisão da Aula 05</div>
+      <h2 class="stitle animate delay-1">Antes de seguir: 4 perguntas rápidas</h2>
+      <p class="subtitle animate delay-2">Responda de cabeça e clique para conferir.</p>
+      <div class="quiz-list static animate delay-3" style="margin-top:.9rem;">
+        <div class="qcard"><button class="qhead"><span class="qtext">O que é idempotência?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">Executar uma ou várias vezes dá o mesmo resultado. No Ansible, a 2ª execução sem mudanças mostra <b>changed=0</b>.</div></div></div>
+        <div class="qcard"><button class="qhead"><span class="qtext">Para que serve o <span class="code">terraform plan</span>?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">Mostra o que <b>vai</b> ser criado, alterado ou destruído, sem mudar nada. Hoje vamos usar outra prévia: o painel mostra o que <b>está</b> acontecendo.</div></div></div>
+        <div class="qcard"><button class="qhead"><span class="qtext">Por que segredos e o <span class="code">tfstate</span> não vão para o Git?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">Ficariam visíveis a todos e para sempre no histórico. Hoje o segredo é a <b>URL do webhook</b> do Discord: vai para os <i>Secrets</i> do GitHub e para um arquivo fora do Git.</div></div></div>
+        <div class="qcard"><button class="qhead"><span class="qtext">O ambiente subiu com <span class="code">terraform apply</span>. Como você sabe que ele continua funcionando uma hora depois?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">Até agora, não sabe: o health-check do Ansible só roda quando você o executa. Para saber <b>o tempo todo</b>, é preciso monitorar. É a aula de hoje.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ GANCHO -->
+  <section class="slide" id="s-gancho">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Gancho do mundo real</div>
+      <h2 class="stitle animate delay-1">Quem avisou que o sistema caiu foi o cliente, pelo Instagram</h2>
+      <p class="subtitle animate delay-2">Um app de delivery numa segunda-feira qualquer, sem monitoramento:</p>
+      <div class="timeline animate delay-3">
+        <div class="tl-item"><div class="yr">11h50</div><p>Uma versão nova vai para produção. A CI estava verde.</p></div>
+        <div class="tl-item warn"><div class="yr">12h05</div><p>O pico do almoço chega. A API começa a responder em 8 segundos.</p></div>
+        <div class="tl-item warn"><div class="yr">12h20</div><p>Pedidos falham. Clientes desistem e reclamam nos comentários do Instagram.</p></div>
+        <div class="tl-item hot"><div class="yr">12h40</div><p>O social media avisa o time. Ninguém sabe se é o banco, a rede ou a versão nova.</p></div>
+      </div>
+      <div class="bignum-row animate delay-4">
+        <div class="bignum"><div class="n">35 min</div><div class="l">até o time saber do problema</div></div>
+        <div class="bignum"><div class="n">0</div><div class="l">dados para descobrir a causa</div></div>
+        <div class="bignum"><div class="n" style="color:var(--green)">1 min</div><div class="l">com um alerta no chat do time</div></div>
+      </div>
+      <div class="info-box animate delay-4"><b>A ideia da aula:</b> testes (Aula 03) dizem se o código está certo <b>antes</b> do deploy. Monitoramento diz se o sistema está bem <b>depois</b> dele, o tempo todo.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MONITORAR -->
+  <section class="slide" id="s-monitorar">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Conceito</div>
+      <h2 class="stitle animate delay-1">Três fontes de informação: métricas, logs e traces</h2>
+      <p class="subtitle animate delay-2"><b>Monitorar</b> é coletar dados do sistema em funcionamento, mostrar esses dados num painel e avisar alguém quando algo sai do normal. Os dados vêm de três fontes, que se completam:</p>
+      <div class="grid-3 animate delay-3" style="margin-top:.9rem;">
+        <div class="card"><div class="icon-chip">📈</div><h3>Métricas</h3><p><b>Números</b> medidos ao longo do tempo: requisições por segundo, tempo de resposta, memória. Baratas de guardar, ótimas para painel e alerta.</p><p class="ex"><b>Responde:</b> "está ruim? quanto? desde quando?"</p><p class="ex"><b>Ferramenta:</b> Prometheus.</p></div>
+        <div class="card"><div class="icon-chip g">📜</div><h3>Logs</h3><p><b>Registros de eventos</b>, com data e hora: "GET /tasks 200", "erro ao conectar no banco". Detalhados, mas volumosos.</p><p class="ex"><b>Responde:</b> "o que aconteceu exatamente naquela requisição?"</p><p class="ex"><b>Ferramentas:</b> ELK Stack, Grafana Loki.</p></div>
+        <div class="card"><div class="icon-chip">🧵</div><h3>Traces</h3><p>O <b>caminho de uma requisição</b> entre vários serviços, com o tempo gasto em cada um. Essencial quando há muitos microsserviços.</p><p class="ex"><b>Responde:</b> "em qual serviço o tempo foi gasto?"</p><p class="ex"><b>Ferramentas:</b> OpenTelemetry, Jaeger. Fora do escopo da disciplina.</p></div>
+      </div>
+      <div class="cd-flow animate delay-4" style="margin-top:.9rem;">
+        <div class="cd-row"><span class="cd-lbl">O ciclo do monitoramento</span><span class="cd-st">coletar</span><span class="cd-ar">→</span><span class="cd-st">guardar</span><span class="cd-ar">→</span><span class="cd-st">visualizar (painel)</span><span class="cd-ar">→</span><span class="cd-st gate">alertar (chat)</span><span class="cd-ar">→</span><span class="cd-st auto">agir e corrigir</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SINAIS -->
+  <section class="slide" id="s-sinais">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Conceito · Treino</div>
+      <h2 class="stitle animate delay-1">Os 4 sinais de ouro: o que medir primeiro</h2>
+      <p class="subtitle animate delay-2">O livro de SRE do Google recomenda: se você só puder medir quatro coisas num sistema voltado ao usuário, meça estas. Embaixo de cada uma, a consulta que vamos usar no TaskFlow.</p>
+      <div class="signals animate delay-3">
+        <div class="card"><div class="icon-chip">⏱️</div><h3>Latência</h3><p>Quanto tempo uma requisição leva. Olhe o <b>p95</b> (95% das requisições são mais rápidas que isso), não a média.</p><div class="q">histogram_quantile(0.95, …)</div></div>
+        <div class="card"><div class="icon-chip">🚦</div><h3>Tráfego</h3><p>Quanta demanda chega: requisições por segundo. Mostra o pico do almoço e a queda quando algo para.</p><div class="q">rate(http_requests_total[1m])</div></div>
+        <div class="card"><div class="icon-chip g">❌</div><h3>Erros</h3><p>Quantas requisições falham: respostas 5xx, ou 4xx inesperados. Em geral como porcentagem do total.</p><div class="q">…{status=~"4xx|5xx"} / total</div></div>
+        <div class="card"><div class="icon-chip g">🔋</div><h3>Saturação</h3><p>Quão "cheio" está o recurso mais limitado: CPU, memória, disco, fila. Costuma piorar antes de tudo cair.</p><div class="q">process_resident_memory_bytes</div></div>
+      </div>
+      <div class="card animate delay-4" style="margin-top:.8rem;">
+        <div class="kicker" style="margin:.1rem 0 .3rem;" id="sgCount">Situação 1 de 8</div>
+        <div class="drill-q" id="sgQ" style="font-size:.98rem; min-height:2.2em;"></div>
+        <div class="drill-btns four"><button class="btn ghost" data-sg="latencia">latência</button><button class="btn ghost" data-sg="trafego">tráfego</button><button class="btn ghost" data-sg="erros">erros</button><button class="btn ghost" data-sg="saturacao">saturação</button></div>
+        <div class="verdict" id="sgFb" style="min-height:3em;">Qual sinal esta medição mostra?</div>
+        <div class="drill-score" id="sgScore">Acertos: 0 / 0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PROMETHEUS -->
+  <section class="slide" id="s-prometheus">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Prometheus</div>
+      <h2 class="stitle animate delay-1">Como o Prometheus funciona</h2>
+      <p class="subtitle animate delay-2">O <b>Prometheus</b> (projeto da CNCF, a mesma fundação do Kubernetes) <b>busca</b> as métricas: a cada 15 segundos ele faz um GET em <span class="code">/metrics</span> de cada alvo e guarda os números num banco de séries temporais. O <b>Grafana</b> lê esse banco e desenha os painéis.</p>
+      <div class="arch animate delay-3">
+        <svg viewBox="0 0 800 230" role="img" aria-label="O Prometheus coleta /metrics do TaskFlow, avalia regras e envia alertas ao Alertmanager, que avisa o Discord. O Grafana consulta o Prometheus.">
+          <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--text-faint)"/></marker></defs>
+          <rect x="10" y="80" width="150" height="66" rx="12" fill="rgba(47,176,232,.12)" stroke="var(--blue)"/>
+          <text x="85" y="106" class="k8t c b">TaskFlow</text><text x="85" y="126" class="k8t c q">GET /metrics</text>
+          <rect x="250" y="70" width="190" height="86" rx="12" fill="rgba(242,169,59,.12)" stroke="var(--gold)"/>
+          <text x="345" y="98" class="k8t c b">Prometheus</text><text x="345" y="118" class="k8t c q">coleta a cada 15 s</text><text x="345" y="136" class="k8t c q">guarda · PromQL · regras</text>
+          <path d="M248 113 H164" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#pa)"/>
+          <text x="206" y="104" class="k8t c q">scrape</text>
+          <rect x="560" y="14" width="160" height="56" rx="12" fill="rgba(54,197,143,.12)" stroke="var(--green)"/>
+          <text x="640" y="38" class="k8t c b">Grafana</text><text x="640" y="56" class="k8t c q">painéis</text>
+          <path d="M556 42 C500 42 480 70 442 92" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#pa)"/>
+          <text x="505" y="40" class="k8t c q">consulta</text>
+          <rect x="530" y="150" width="140" height="56" rx="12" fill="var(--surface-2)" stroke="var(--border)"/>
+          <text x="600" y="174" class="k8t c b">Alertmanager</text><text x="600" y="192" class="k8t c q">agrupa e envia</text>
+          <path d="M442 136 C480 160 500 178 526 178" stroke="var(--text-faint)" stroke-width="1.5" fill="none" marker-end="url(#pa)"/>
+          <text x="478" y="186" class="k8t c q">alerta</text>
+          <rect x="705" y="150" width="88" height="56" rx="12" fill="rgba(239,91,91,.10)" stroke="var(--red)"/>
+          <text x="749" y="174" class="k8t c b">Discord</text><text x="749" y="192" class="k8t c q">#alertas</text>
+          <path d="M670 178 H701" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#pa)"/>
+        </svg>
+      </div>
+      <div class="grid-3 animate delay-4" style="margin-top:.8rem;">
+        <div class="card"><h3 class="accent">Modelo pull</h3><p>O Prometheus <b>puxa</b> os dados; a aplicação só expõe a página <span class="code">/metrics</span>. Se a coleta falha, ele sabe na hora: a métrica <span class="code">up</span> vira 0.</p></div>
+        <div class="card"><h3 class="accent">Série temporal</h3><p>Cada métrica com seus <b>rótulos</b> (<span class="code">handler="/tasks"</span>, <span class="code">status="2xx"</span>) vira uma série de pares (horário, valor).</p></div>
+        <div class="card"><h3 class="accent-b">PromQL</h3><p>A linguagem de consulta do Prometheus. É usada nos painéis do Grafana e nas regras de alerta.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ METRICAS ANOTADAS -->
+  <section class="slide" id="s-metricas">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Prometheus · Interativo</div>
+      <h2 class="stitle animate delay-1">O que o /metrics do TaskFlow devolve: clique em cada linha</h2>
+      <p class="subtitle animate delay-2">Um trecho de exemplo do texto que o Prometheus lê a cada coleta. Cada linha é <span class="code">nome{rótulos} valor</span>.</p>
+      <div class="yaml-wrap animate delay-3" style="grid-template-columns:1.25fr 1fr;">
+        <div class="codeblock" style="margin:0;"><pre class="yaml" id="mtCode" style="max-height:56vh; overflow:auto;"></pre></div>
+        <div>
+          <div class="phase-panel" id="mtPanel" aria-live="polite"></div>
+          <div class="tbl-wrap" style="margin-top:.7rem;"><table class="cmp">
+            <tr><th>Tipo</th><th>Comportamento</th></tr>
+            <tr><td>counter</td><td>Só cresce (ou zera quando a API reinicia). Use com <span class="code">rate()</span>.</td></tr>
+            <tr><td>gauge</td><td>Sobe e desce: memória, fila, temperatura.</td></tr>
+            <tr><td>histogram</td><td>Conta valores por faixa (<i>buckets</i>). Dá os percentis.</td></tr>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MM METRICS -->
+  <section class="slide hands-on tall" id="s-mm-metrics">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>🛠️ Mão na Massa <span class="mm-badge">⏱ 10 min · durante a demonstração</span></div>
+      <h2 class="stitle animate delay-1">Dê ao TaskFlow uma página /metrics com 3 linhas de código</h2>
+      <p class="subtitle animate delay-2">A biblioteca <b>prometheus-fastapi-instrumentator</b> mede toda requisição da API (rota, método, status e tempo) e cria a rota <span class="code">/metrics</span>.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.8rem; align-items:start;">
+        <div>
+          <div class="codeblock"><div class="cb-title">requirements.txt · acrescente a linha</div><button class="copy">copiar</button>
+<pre>prometheus-fastapi-instrumentator==7.1.0</pre></div>
+          <div class="codeblock" style="margin-top:.7rem;"><div class="cb-title">app/main.py · 2 trechos novos</div><button class="copy">copiar</button>
+<pre>from fastapi import FastAPI, HTTPException, Response, status
+<b style="color:var(--green)">from prometheus_fastapi_instrumentator import Instrumentator</b>
+from pydantic import BaseModel, Field
+
+app = FastAPI(
+    title="TaskFlow",
+    ...
+)
+
+<b style="color:var(--green)"># Expõe /metrics no formato do Prometheus (requisições, status e latência)
+Instrumentator().instrument(app).expose(app)</b></pre></div>
+          <div class="codeblock" style="margin-top:.7rem;"><div class="cb-title">tests/test_tasks.py · teste novo no fim do arquivo</div><button class="copy">copiar</button>
+<pre>def test_metricas_expostas():
+    client.get("/tasks")
+    resposta = client.get("/metrics")
+    assert resposta.status_code == 200
+    assert "http_requests_total" in resposta.text</pre></div>
+        </div>
+        <div>
+          <div class="codeblock"><div class="cb-title">Testar na sua máquina ou no Killercoda</div><button class="copy">copiar</button>
+<pre>pip install -r requirements.txt
+pytest                         <span class="cm"># inclusive o teste novo</span>
+uvicorn app.main:app --reload &amp;
+for i in $(seq 50); do curl -s -o /dev/null localhost:8000/tasks; done
+curl -s localhost:8000/metrics | grep http_requests_total</pre></div>
+          <div class="term"><span class="p">$</span> <span class="c">curl -s localhost:8000/metrics | grep http_requests_total</span>
+# HELP http_requests_total Total number of requests by method, status and handler.
+# TYPE http_requests_total counter
+http_requests_total{handler="/tasks",method="GET",status="2xx"} 50.0
+http_requests_total{handler="/metrics",method="GET",status="2xx"} 1.0</div>
+          <div class="info-box"><b>Repare:</b> o status vem agrupado (<span class="code">2xx</span>, <span class="code">4xx</span>, <span class="code">5xx</span>) e a rota vem como o <b>modelo</b> (<span class="code">/tasks/{task_id}</span>), não como cada id. Isso mantém o número de séries pequeno.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PROMQL (SIMULADOR) -->
+  <section class="slide" id="s-promql">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>PromQL · Simulador</div>
+      <h2 class="stitle animate delay-1">Por que quase toda consulta usa rate()</h2>
+      <p class="subtitle animate delay-2">O <span class="code">http_requests_total</span> é um <b>contador</b>: só cresce, então o gráfico dele é sempre uma rampa. O que interessa é a <b>velocidade</b> da rampa: <span class="code">rate()</span> calcula quantas requisições por segundo houve na janela. Escolha um cenário:</p>
+      <div class="rate-ctrl animate delay-3">
+        <button class="btn ghost" data-rt="normal" aria-pressed="true">dia normal</button>
+        <button class="btn ghost" data-rt="pico">pico do almoço</button>
+        <button class="btn ghost" data-rt="queda">API parou de receber</button>
+        <button class="btn ghost" data-rt="reinicio">API reiniciou</button>
+      </div>
+      <div class="rate-wrap animate delay-3">
+        <div>
+          <div class="chart c1"><div class="ct"><b>http_requests_total</b><span id="rtMax"></span></div><div class="fig"><svg id="rtC1" aria-label="Gráfico do contador"></svg></div></div>
+          <div class="chart c2"><div class="ct"><b>rate(http_requests_total[1m])</b><span id="rtMax2"></span></div><div class="fig"><svg id="rtC2" aria-label="Gráfico da taxa por segundo"></svg></div></div>
+        </div>
+        <div class="phase-panel" id="rtPanel" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ COMPOSE -->
+  <section class="slide tall" id="s-compose">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>A stack de monitoramento</div>
+      <h2 class="stitle animate delay-1">Tudo numa pasta: monitoring/ com docker compose</h2>
+      <p class="subtitle animate delay-2">O <b>docker compose</b> sobe vários containers juntos, numa rede em que um encontra o outro pelo nome do serviço. Por isso o Prometheus coleta <span class="code">taskflow:8000</span>. Alertmanager e Loki ficam em <b>perfis</b>: só sobem quando você pede.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.8rem; align-items:start; grid-template-columns:1.1fr 1fr;">
+        <div class="codeblock"><div class="cb-title">monitoring/docker-compose.yml</div><button class="copy">copiar</button>
+<pre>services:
+  taskflow:
+    build: ..                  <span class="cm"># usa o Dockerfile da raiz (checkpoint 4)</span>
+    ports:
+      - "8000:8000"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alertas.yml:/etc/prometheus/alertas.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+
+  <span class="cm"># docker compose --profile alertas up -d</span>
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: ["alertas"]
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./discord_webhook_url:/etc/alertmanager/discord_webhook_url:ro
+
+  <span class="cm"># docker compose --profile logs up -d</span>
+  loki:
+    image: grafana/loki:3.5.3
+    profiles: ["logs"]
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+
+  alloy:
+    image: grafana/alloy:v1.10.2
+    profiles: ["logs"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data</pre></div>
+        <div>
+          <div class="codeblock"><div class="cb-title">monitoring/prometheus.yml</div><button class="copy">copiar</button>
+<pre>global:
+  scrape_interval: 15s         <span class="cm"># coleta a cada 15 s</span>
+  evaluation_interval: 15s     <span class="cm"># avalia as regras a cada 15 s</span>
+
+rule_files:
+  - alertas.yml
+
+scrape_configs:
+  - job_name: taskflow
+    static_configs:
+      - targets: ["taskflow:8000"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]</pre></div>
+          <div class="codeblock" style="margin-top:.7rem;"><div class="cb-title">monitoring/grafana/datasources.yml</div><button class="copy">copiar</button>
+<pre>apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100</pre></div>
+          <div class="info-box"><b>Provisionamento:</b> o Grafana lê esse arquivo ao iniciar e já vem com o Prometheus configurado. É infraestrutura como código de novo (Aula 05): nada de clicar para cadastrar a fonte de dados.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MM STACK -->
+  <section class="slide hands-on" id="s-mm-stack">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>🛠️ Mão na Massa <span class="mm-badge">⏱ 15 min · durante a demonstração</span></div>
+      <h2 class="stitle animate delay-1">Suba a stack no Killercoda e confira os alvos</h2>
+      <div class="grid-2 animate delay-2" style="margin-top:.8rem; align-items:start;">
+        <div>
+          <div class="codeblock">
+            <div class="cb-title">Ubuntu Playground</div>
+            <button class="copy">copiar</button>
+<pre>git clone https://github.com/USUARIO/taskflow.git
+cd taskflow/monitoring
+<span class="cm"># os arquivos do slide <span class="sref" data-s="s-compose"></span> e o alertas.yml do slide <span class="sref" data-s="s-alertas"></span></span>
+docker compose up -d --build
+docker compose ps                  <span class="cm"># 3 serviços "running"</span>
+curl -s localhost:8000/metrics | head -5
+
+<span class="cm"># gera tráfego: 300 leituras e 30 erros 404</span>
+for i in $(seq 300); do curl -s -o /dev/null localhost:8000/tasks; done
+for i in $(seq 30); do curl -s -o /dev/null -X PUT localhost:8000/tasks/99 \
+  -H "Content-Type: application/json" -d '{"title":"x","done":true}'; done</pre>
+          </div>
+          <div class="warn-box"><b>Abrir no navegador:</b> no Killercoda, menu <b>Traffic / Ports</b>, digite a porta: <span class="code">9090</span> (Prometheus) ou <span class="code">3000</span> (Grafana). O Grafana pede login <span class="code">admin</span> / <span class="code">admin</span> e oferece trocar a senha.</div>
+        </div>
+        <div>
+          <ol class="steps card" style="padding:1rem 1.1rem;">
+            <li><span><b>Prometheus → Status → Target health:</b> os alvos <span class="code">taskflow</span> e <span class="code">prometheus</span> aparecem como <b style="color:var(--green)">UP</b>.</span></li>
+            <li><span><b>Prometheus → Query:</b> digite <span class="code">up</span> e execute. Valor 1 = coleta funcionando.</span></li>
+            <li><span>Ainda no Query, aba <b>Graph</b>: <span class="code">sum by (handler) (rate(http_requests_total[1m]))</span>. Rode o loop de novo e veja a curva subir.</span></li>
+            <li><span><b>Grafana → Connections → Data sources:</b> o <b>Prometheus</b> já está lá, vindo do <span class="code">datasources.yml</span>.</span></li>
+            <li><span><b>Grafana → Explore:</b> a mesma consulta, agora no Grafana. No próximo slide ela vira painel.</span></li>
+          </ol>
+          <div class="info-box"><b>Alvo DOWN?</b> Confira <span class="code">docker compose logs taskflow</span>. O nome no <span class="code">targets</span> precisa ser o nome do <b>serviço</b> no compose, não <span class="code">localhost</span>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ GRAFANA -->
+  <section class="slide" id="s-grafana">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Grafana · Dashboard</div>
+      <h2 class="stitle animate delay-1">Um painel com os 4 sinais de ouro do TaskFlow</h2>
+      <p class="subtitle animate delay-2">Em <b>Dashboards → New → New dashboard → Add visualization</b>, escolha o Prometheus, troque o editor para <b>Code</b> e cole a consulta. Repita para cada painel e salve como <b>TaskFlow</b>.</p>
+      <div class="tbl-wrap animate delay-3" style="margin-top:.8rem;"><table class="cmp">
+        <tr><th>Painel</th><th>Consulta (PromQL)</th><th>Visualização e unidade</th></tr>
+        <tr><td>Tráfego</td><td><span class="code">sum by (handler) (rate(http_requests_total{handler!="/metrics"}[1m]))</span></td><td>Time series · <i>requests/sec</i></td></tr>
+        <tr><td>Latência p95</td><td><span class="code">histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler!="/metrics"}[5m])))</span></td><td>Time series · <i>seconds</i></td></tr>
+        <tr><td>Erros (%)</td><td><span class="code">100 * sum(rate(http_requests_total{status=~"4xx|5xx", handler!="/metrics"}[5m])) / sum(rate(http_requests_total{handler!="/metrics"}[5m]))</span></td><td>Stat ou Time series · <i>percent</i></td></tr>
+        <tr><td>Saturação (memória)</td><td><span class="code">process_resident_memory_bytes{job="taskflow"}</span></td><td>Time series · <i>bytes</i></td></tr>
+        <tr><td>API no ar</td><td><span class="code">up{job="taskflow"}</span></td><td>Stat · 1 = no ar (verde), 0 = fora (vermelho)</td></tr>
+      </table></div>
+      <div class="grid-3 animate delay-4" style="margin-top:.8rem;">
+        <div class="card"><h3 class="accent">Por que filtrar /metrics?</h3><p>A própria coleta do Prometheus é uma requisição à API. Sem o filtro <span class="code">handler!="/metrics"</span>, ela entra no tráfego e distorce a latência.</p></div>
+        <div class="card"><h3 class="accent">Janela [1m] ou [5m]?</h3><p>Janela curta reage rápido e oscila; janela longa é estável e atrasa. Use 1m no tráfego e 5m para percentis e erros.</p></div>
+        <div class="card"><h3 class="accent-b">Versione o painel</h3><p>Menu do dashboard → <b>Export → Export as JSON</b>. Salve em <span class="code">monitoring/grafana/taskflow-dashboard.json</span>: vai para o checkpoint.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ ALERTAS -->
+  <section class="slide" id="s-alertas">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Alertas</div>
+      <h2 class="stitle animate delay-1">Regras de alerta: o Prometheus vigia por você</h2>
+      <p class="subtitle animate delay-2">Uma <b>regra de alerta</b> é uma consulta PromQL com uma condição. O Prometheus a avalia a cada 15 segundos. O campo <span class="code">for</span> exige que a condição dure um tempo antes de disparar, para não alertar por um soluço.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.8rem; align-items:start; grid-template-columns:1.2fr 1fr;">
+        <div class="codeblock"><div class="cb-title">monitoring/alertas.yml</div><button class="copy">copiar</button>
+<pre>groups:
+  - name: taskflow
+    rules:
+      - alert: TaskFlowFora
+        expr: up{job="taskflow"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "A API do TaskFlow está fora do ar"
+          description: "O Prometheus não consegue coletar {{ $labels.instance }} há mais de 30 segundos."
+
+      - alert: TaskFlowLento
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler="/tasks"}[5m]))) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A rota /tasks está lenta"
+          description: "95% das requisições levaram até {{ $value | humanizeDuration }} nos últimos 5 minutos."</pre></div>
+        <div>
+          <div class="cd-flow" style="margin-top:0;">
+            <div class="cd-row"><span class="cd-st st-inactive">inactive</span><span class="cd-ar">→</span><span class="cd-st st-pending">pending</span><span class="cd-ar">→</span><span class="cd-st st-firing">firing</span></div>
+          </div>
+          <div class="card" style="margin-top:.6rem;">
+            <h3 class="accent">Teste o alerta: derrube a API</h3>
+            <div class="term" style="margin-top:.3rem;"><span class="p">$</span> <span class="c">docker compose stop taskflow</span>
+<span class="cm" style="color:var(--text-faint)"># Prometheus → Alerts</span>
+TaskFlowFora   <span class="y">pending</span>    <span class="cm" style="color:var(--text-faint)">(até 30 s)</span>
+TaskFlowFora   <span class="e">firing</span>
+<span class="p">$</span> <span class="c">docker compose start taskflow</span>
+TaskFlowFora   <span class="p">inactive</span></div>
+            <p style="margin-top:.5rem;"><b>inactive</b>: a condição é falsa. <b>pending</b>: ficou verdadeira, contando o <span class="code">for</span>. <b>firing</b>: durou o suficiente; o alerta é enviado ao Alertmanager.</p>
+          </div>
+          <div class="info-box"><b>Confira a sintaxe sem subir nada:</b> <span class="code" style="white-space:normal; overflow-wrap:anywhere;">docker run --rm -v "$PWD":/c -w /c --entrypoint promtool prom/prometheus:v3.5.0 check config prometheus.yml</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ ALERTAS BONS -->
+  <section class="slide" id="s-alertas-bons">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Discussão · Treino</div>
+      <h2 class="stitle animate delay-1">Alertas que acordam alguém sem motivo</h2>
+      <p class="subtitle animate delay-2">Se o celular apita dez vezes por noite por nada, na décima primeira ninguém olha. Isso se chama <b>fadiga de alertas</b>, e é tão perigoso quanto não ter alerta.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.8rem; align-items:start;">
+        <div class="card">
+          <h3 class="accent">Regras para um bom alerta</h3>
+          <ul>
+            <li><b>Sintoma, não causa:</b> alerte o que o usuário sente (lento, com erro, fora do ar), não "CPU em 70%".</li>
+            <li><b>Exige ação:</b> se ninguém precisa fazer nada, é painel, não alerta.</li>
+            <li><b>Tem duração:</b> use <span class="code">for</span> para ignorar picos de segundos.</li>
+            <li><b>Tem severidade:</b> <i>critical</i> acorda alguém; <i>warning</i> vai para o canal e espera o horário comercial.</li>
+            <li><b>Diz o que fazer:</b> a descrição aponta um <b>runbook</b>, o passo a passo para resolver.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="kicker" style="margin:.1rem 0 .3rem;" id="alCount">Alerta 1 de 6</div>
+          <div class="drill-q" id="alQ" style="font-size:.95rem; min-height:3.2em;"></div>
+          <div class="drill-btns"><button class="btn ghost" data-al="bom">bom alerta</button><button class="btn ghost" data-al="ruido">ruído</button></div>
+          <div class="verdict" id="alFb">É um bom alerta ou ruído?</div>
+          <div class="drill-score" id="alScore">Acertos: 0 / 0</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ LOGS -->
+  <section class="slide" id="s-logs">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Logs</div>
+      <h2 class="stitle animate delay-1">Logs centralizados: ELK Stack e Grafana Loki</h2>
+      <p class="subtitle animate delay-2">Com 3 réplicas no Kubernetes, ler <span class="code">docker logs</span> de cada uma não funciona. A solução é <b>centralizar</b>: um agente lê os logs de todos os containers e envia para um lugar onde dá para pesquisar.</p>
+      <div class="tbl-wrap animate delay-3" style="margin-top:.8rem;"><table class="cmp">
+        <tr><th>Papel</th><th>ELK Stack (Elastic)</th><th>Grafana Loki</th></tr>
+        <tr><td>Coleta e envia</td><td><b>Logstash</b> ou Beats (Filebeat)</td><td><b>Alloy</b> (o antigo Promtail foi descontinuado)</td></tr>
+        <tr><td>Guarda e indexa</td><td><b>Elasticsearch</b>: indexa o texto inteiro de cada linha</td><td><b>Loki</b>: indexa só os rótulos (<span class="code">service</span>, <span class="code">level</span>); o texto fica comprimido</td></tr>
+        <tr><td>Pesquisa e mostra</td><td><b>Kibana</b></td><td><b>Grafana</b> (o mesmo dos painéis de métricas)</td></tr>
+        <tr><td>Quando escolher</td><td>Busca livre e análise pesada em muito texto</td><td>Custo baixo e tudo num só Grafana, junto das métricas</td></tr>
+      </table></div>
+      <div class="grid-2 animate delay-4" style="margin-top:.8rem; align-items:start;">
+        <div class="codeblock"><div class="cb-title">LogQL · no Grafana → Explore → Loki</div><button class="copy">copiar</button>
+<pre>{service="taskflow"}                          <span class="cm"># todos os logs da API</span>
+{service="taskflow"} |= "404"                 <span class="cm"># só as linhas com 404</span>
+sum(count_over_time({service="taskflow"} |= " 500 " [5m]))   <span class="cm"># erros 500 em 5 min</span></pre></div>
+        <div class="card"><h3 class="accent">Log que ajuda a investigar</h3><p>Tenha <b>nível</b> (INFO, WARNING, ERROR), <b>data e hora</b>, e de preferência formato <b>JSON</b>, que vira campos pesquisáveis. Nunca registre senha, token ou dado pessoal: log também vaza.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CHATOPS -->
+  <section class="slide" id="s-chatops">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>ChatOps</div>
+      <h2 class="stitle animate delay-1">ChatOps: o time inteiro vê no chat o que está acontecendo</h2>
+      <p class="subtitle animate delay-2"><b>ChatOps</b> é levar os eventos de operação para o chat da equipe (Slack, Microsoft Teams, Discord): deploys, alertas, falhas da CI. Todos veem a mesma informação na hora e conversam sobre ela ali mesmo. A ligação é feita por <b>webhook</b>: uma URL secreta que aceita uma mensagem via POST.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.8rem; align-items:start;">
+        <div>
+          <div class="codeblock"><div class="cb-title">1 · Alerta → Discord · monitoring/alertmanager.yml</div><button class="copy">copiar</button>
+<pre>route:
+  receiver: discord
+  group_by: ["alertname"]
+  group_wait: 10s
+  repeat_interval: 1h
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/discord_webhook_url
+        send_resolved: true    <span class="cm"># avisa também quando normalizar</span></pre></div>
+          <div class="info-box"><b>Por que <span class="code">webhook_url_file</span>?</b> A URL é um segredo: quem a tiver posta no seu canal. Ela fica no arquivo <span class="code">monitoring/discord_webhook_url</span>, que entra no <span class="code">.gitignore</span>.</div>
+        </div>
+        <div>
+          <div class="codeblock"><div class="cb-title">2 · Deploy → Discord · último passo do .github/workflows/cd.yml</div><button class="copy">copiar</button>
+<pre>      - name: Avisar no Discord
+        if: always()                     <span class="cm"># roda mesmo se o build falhar</span>
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STATUS: ${{ job.status }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sS -H "Content-Type: application/json" \
+            -d "{\"content\": \"🚀 Deploy de ${REPO} (${REF}): ${STATUS} por ${ACTOR}. ${URL}\"}" \
+            "$WEBHOOK"</pre></div>
+          <p class="subtitle" style="font-size:.8rem; margin-top:.4rem;">Os valores passam por <span class="code">env</span> e não direto no comando: é a forma segura de usar dados do GitHub num <span class="code">run</span>. No Slack, troque <span class="code">content</span> por <span class="code">text</span>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MM CHATOPS -->
+  <section class="slide hands-on" id="s-mm-chatops">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>🛠️ Mão na Massa <span class="mm-badge">⏱ 15 min · durante a demonstração</span></div>
+      <h2 class="stitle animate delay-1">Faça o alerta e o deploy chegarem no Discord</h2>
+      <div class="grid-2 animate delay-2" style="margin-top:.8rem; align-items:start;">
+        <div class="card">
+          <h3 class="accent">1. Crie o webhook</h3>
+          <ol class="steps">
+            <li><span>No Discord: <b>Configurações do servidor → Integrações → Webhooks → Novo webhook</b>.</span></li>
+            <li><span>Escolha o canal <span class="code">#alertas</span> e clique em <b>Copiar URL do webhook</b>.</span></li>
+            <li><span>No GitHub do fork: <b>Settings → Secrets and variables → Actions → New repository secret</b>. Nome <span class="code">DISCORD_WEBHOOK_URL</span>, valor: a URL.</span></li>
+          </ol>
+          <div class="warn-box"><b>Vazou a URL?</b> Apague o webhook no Discord e crie outro. Funciona como revogar um token.</div>
+        </div>
+        <div>
+          <div class="codeblock"><div class="cb-title">2. Teste e ligue o Alertmanager · Killercoda</div><button class="copy">copiar</button>
+<pre>cd ~/taskflow/monitoring
+read -s -p "URL do webhook: " URL &amp;&amp; echo
+printf '%s' "$URL" > discord_webhook_url
+curl -sS -H "Content-Type: application/json" \
+  -d '{"content": "Teste do TaskFlow ✅"}' "$URL"   <span class="cm"># chega no canal?</span>
+
+docker compose --profile alertas up -d
+docker compose stop taskflow     <span class="cm"># espere ~1 min: [FIRING:1] TaskFlowFora</span>
+docker compose start taskflow    <span class="cm"># mais ~1 min: [RESOLVED] TaskFlowFora</span></pre></div>
+          <div class="info-box"><b>O <span class="code">read -s</span></b> lê a URL sem mostrá-la na tela nem gravá-la no histórico do terminal: importante quando você está compartilhando a tela no Meet.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ OBSERVABILIDADE -->
+  <section class="slide" id="s-observabilidade">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Discussão</div>
+      <h2 class="stitle animate delay-1">Monitoramento × observabilidade</h2>
+      <div class="grid-2 animate delay-2" style="margin-top:.9rem;">
+        <div class="card"><h3 class="accent">Monitoramento</h3><p>Responde perguntas que você <b>já sabia</b> que ia fazer: "a API está no ar?", "a latência passou de 500 ms?". Você escolhe as métricas, monta o painel e define os alertas antes do problema.</p><p class="ex"><b>Bom para:</b> falhas conhecidas e previsíveis.</p></div>
+        <div class="card"><h3 class="accent-b">Observabilidade</h3><p>É a capacidade de responder perguntas <b>novas</b>, que ninguém previu, só olhando os dados que o sistema emite: "por que só os pedidos de Toledo, com cupom, estão lentos?". Exige métricas, logs e traces ricos e ligados entre si.</p><p class="ex"><b>Bom para:</b> falhas desconhecidas em sistemas distribuídos.</p></div>
+      </div>
+      <div class="grid-3 animate delay-3" style="margin-top:.9rem;">
+        <div class="card"><div class="icon-chip">🎯</div><h3>SLI e SLO</h3><p><b>SLI</b> é o indicador (ex.: % de requisições abaixo de 500 ms). <b>SLO</b> é a meta (ex.: 99% no mês). O alerta passa a ser "estamos gastando a meta rápido demais".</p></div>
+        <div class="card"><div class="icon-chip">🧵</div><h3>OpenTelemetry</h3><p>Padrão aberto da CNCF para gerar métricas, logs e traces do mesmo jeito em qualquer linguagem. É o próximo passo depois desta disciplina.</p></div>
+        <div class="card"><div class="icon-chip g">📝</div><h3>Para a prova</h3><p>Saiba os <b>3 pilares</b>, os <b>4 sinais de ouro</b>, por que usar <b>rate()</b> com contadores, o que <b>for</b> faz numa regra e o que é <b>ChatOps</b>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PBL -->
+  <section class="slide hands-on" id="s-pbl">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Autoestudo · Situação-problema <span class="mm-badge">⏱ 30 min</span></div>
+      <h2 class="stitle animate delay-1">Caso ComeBem: lento todo dia ao meio-dia</h2>
+      <div class="grid-2 animate delay-2" style="margin-top:.8rem; align-items:start;">
+        <div class="card">
+          <h3 class="accent">O cenário</h3>
+          <p>O app de delivery <b>ComeBem</b> fica lento todos os dias por volta das 12h. A equipe só descobre pelas reclamações dos clientes, em média <b>30 minutos</b> depois de começar. Não há painel: quando alguém pergunta "desde quando está lento?", ninguém sabe responder.</p>
+          <p style="margin-top:.5rem;">Na última semana, a lentidão virou queda total por 20 minutos. O dono da empresa quer saber o problema <b>antes</b> do cliente.</p>
+        </div>
+        <div class="card">
+          <h3 class="accent-b">Sua tarefa</h3>
+          <ol class="steps">
+            <li><span><b>O que medir:</b> para cada um dos 4 sinais de ouro, diga qual métrica do ComeBem você coletaria e a consulta PromQL.</span></li>
+            <li><span><b>Painel:</b> desenhe (ou faça no Grafana com o TaskFlow) o painel que o time abriria às 12h.</span></li>
+            <li><span><b>Alertas:</b> escreva 2 regras (uma <i>critical</i>, uma <i>warning</i>) com <span class="code">for</span> e justifique os limites, sem gerar ruído.</span></li>
+            <li><span><b>ChatOps:</b> mostre o print do alerta chegando no canal, disparado pelo TaskFlow.</span></li>
+          </ol>
+          <div class="deliver"><span>Entrega: docs/pbl-semana6.md (via PR)</span><span>Até 15/12, 23h59</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ LAB -->
+  <section class="slide hands-on tall" id="s-lab">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Autoestudo · Laboratório <span class="mm-badge">⏱ 1 h</span></div>
+      <h2 class="stitle animate delay-1">Laboratório: PromQL no próprio Prometheus e logs no Loki</h2>
+      <p class="subtitle animate delay-2">A Parte 1 roda sozinha num Ubuntu Playground novo: o Prometheus monitora a si mesmo. A Parte 2 usa a stack do checkpoint (slide <span class="sref" data-s="s-mm-stack"></span>).</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.7rem; align-items:start;">
+        <div>
+          <div class="codeblock"><div class="cb-title">Parte 1 · PromQL (25 min)</div><button class="copy">copiar</button>
+<pre>docker run -d --name prom -p 9090:9090 prom/prometheus:v3.5.0
+<span class="cm"># abra a porta 9090 (Traffic / Ports) → Query, e rode uma a uma:</span>
+up
+prometheus_http_requests_total
+sum by (handler) (rate(prometheus_http_requests_total[5m]))
+topk(3, sum by (handler) (rate(prometheus_http_requests_total[5m])))
+histogram_quantile(0.95, sum by (le) (rate(prometheus_http_request_duration_seconds_bucket[5m])))
+prometheus_tsdb_head_series</pre></div>
+          <p class="subtitle" style="font-size:.8rem; margin-top:.4rem;">Para cada consulta, anote: é contador, gauge ou histograma? O resultado é um número ou várias séries?</p>
+        </div>
+        <div>
+          <div class="codeblock"><div class="cb-title">monitoring/config.alloy (para a Parte 2)</div><button class="copy">copiar</button>
+<pre>// Descobre os containers do Docker
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Cria o rótulo "service" com o nome do serviço no docker compose
+discovery.relabel "nomes" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+// Lê os logs dos containers e envia para o Loki
+loki.source.docker "logs" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.nomes.rules
+  forward_to    = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}</pre></div>
+          <div class="codeblock" style="margin-top:.7rem;"><div class="cb-title">Parte 2 · Logs (20 min)</div><button class="copy">copiar</button>
+<pre>cd ~/taskflow/monitoring
+docker compose --profile logs up -d
+<span class="cm"># gere tráfego e erros (slide <span class="sref" data-s="s-mm-stack"></span>) e espere ~1 min</span>
+<span class="cm"># Grafana → Explore → Loki → consultas do slide <span class="sref" data-s="s-logs"></span></span></pre></div>
+        </div>
+      </div>
+      <div class="card animate delay-4" style="margin-top:.7rem;">
+        <h3 class="accent">Parte 3 · Perguntas (15 min) <span style="font-weight:400; color:var(--text-faint); font-size:.75rem;">(clique para ver o gabarito)</span></h3>
+        <div class="quiz-list static" style="margin-top:.4rem;">
+          <div class="qcard"><button class="qhead"><span class="qtext">Por que <span class="code">prometheus_http_requests_total</span> sozinho não serve para um gráfico de tráfego?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">É um <b>contador</b>: só cresce desde que o processo iniciou. O tráfego é a <b>variação</b> por segundo, que o <span class="code">rate()</span> calcula.</div></div></div>
+          <div class="qcard"><button class="qhead"><span class="qtext">O que o <span class="code">sum by (handler)</span> faz com as séries?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">Soma as séries que têm o mesmo <span class="code">handler</span> e descarta os outros rótulos (método, código). Sobra <b>uma série por rota</b>.</div></div></div>
+          <div class="qcard"><button class="qhead"><span class="qtext">Na Parte 2, por que o Loki é mais barato que o Elasticsearch para guardar estes logs?</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">O Loki <b>indexa só os rótulos</b> (como <span class="code">service</span>) e guarda o texto comprimido; o filtro <span class="code">|= "404"</span> varre as linhas na hora da consulta. O Elasticsearch indexa cada palavra, o que ocupa muito mais.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PROJETO -->
+  <section class="slide hands-on tall" id="s-projeto">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Projeto evolutivo <span class="mm-badge">⏱ 1h30 · em dupla</span></div>
+      <h2 class="stitle animate delay-1">TaskFlow · Checkpoint 6 e entrega final (tag v1.0)</h2>
+      <p class="subtitle animate delay-2">A última camada: o TaskFlow passa a ser observado em funcionamento e avisa o time no chat. Com ela, o projeto fecha na versão <span class="code">v1.0</span>.</p>
+      <div class="tree animate delay-3" style="margin-top:.8rem; background:#04070c; border:1px solid var(--border); border-radius:10px; padding:.6rem .9rem;">taskflow/
+├── app/main.py                  <span class="cm2"># + Instrumentator: rota /metrics</span>
+├── tests/test_tasks.py          <span class="cm2"># + test_metricas_expostas</span>
+├── <b>monitoring/</b>
+│   ├── <b>docker-compose.yml</b>       <span class="cm2"># taskflow, prometheus, grafana (+ perfis)</span>
+│   ├── <b>prometheus.yml</b>
+│   ├── <b>alertas.yml</b>              <span class="cm2"># TaskFlowFora e TaskFlowLento</span>
+│   ├── <b>alertmanager.yml</b>         <span class="cm2"># envia para o Discord</span>
+│   ├── <b>config.alloy</b>             <span class="cm2"># logs (opcional)</span>
+│   └── <b>grafana/</b>datasources.yml, taskflow-dashboard.json
+├── .github/workflows/cd.yml     <span class="cm2"># + passo "Avisar no Discord"</span>
+├── docs/img/                    <span class="cm2"># 4 prints de monitoramento</span>
+├── docs/<b>pbl-semana6.md</b>
+└── README.md                    <span class="cm2"># README técnico final</span></div>
+      <div class="grid-3 animate delay-3" style="margin-top:.9rem; align-items:start;">
+        <div class="card">
+          <h3 class="accent">1. Métricas</h3>
+          <ul>
+            <li>Rota <span class="code">/metrics</span> e o teste novo (slide <span class="sref" data-s="s-mm-metrics"></span>).</li>
+            <li>CI verde com cobertura ≥ 70%.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 class="accent">2. Painel e alertas</h3>
+          <ul>
+            <li><span class="code">monitoring/</span> completo (slides <span class="sref" data-s="s-compose"></span> e <span class="sref" data-s="s-alertas"></span>).</li>
+            <li>Dashboard com os 4 sinais, exportado em JSON.</li>
+            <li>Alerta disparando e normalizando.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 class="accent-b">3. ChatOps e entrega</h3>
+          <ul>
+            <li>Alerta e deploy chegando no Discord (slide <span class="sref" data-s="s-chatops"></span>).</li>
+            <li>README final, vídeo de até 5 min e tag <span class="code">v1.0</span> (slide <span class="sref" data-s="s-entrega"></span>).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="ctx animate delay-4"><b class="tag">Como fazer</b> O passo a passo está nos slides <span class="sref" data-s="s-cp1"></span> e <span class="sref" data-s="s-cp2"></span>, os modelos no slide <span class="sref" data-s="s-cp-codigo"></span>, a rubrica no slide <span class="sref" data-s="s-entrega"></span> e o checklist no slide <span class="sref" data-s="s-cp-check"></span>.</div>
+      <div class="deliver animate delay-4"><span>Prazo: terça, 15/12/2026, 23h59</span><span>Entregar no AVA: link do repositório e do vídeo</span><span>Atividades do 2º bimestre</span></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CHECKPOINT 6 · PARTE 1 -->
+  <section class="slide hands-on tall" id="s-cp1">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Checkpoint 6 · passo a passo · parte 1 de 2 <span class="mm-badge">⏱ 50 min</span></div>
+      <h2 class="stitle animate delay-1">Parte 1: métricas, stack, painel e ChatOps</h2>
+      <p class="subtitle animate delay-2">Tudo continua entrando por <b>PR revisado com CI verde</b>. <span class="who a">A</span> é o dono do fork, <span class="who b">B</span> é o colega, <span class="who ab">A+B</span> são os dois. Teste no <a href="https://killercoda.com/playgrounds" target="_blank" rel="noopener" style="color:var(--blue)">Ubuntu Playground</a>; no <span class="code">git push</span>, a senha é o seu token.</p>
+      <ol class="cp-steps animate delay-3">
+        <li>
+          <div class="cp-h"><span class="who a">A</span> Rota /metrics (PR 1)</div>
+          <div class="tree">git switch main &amp;&amp; git pull
+git switch -c feat/metricas
+<span class="cm2"># requirements.txt, app/main.py e o teste (slide <span class="sref" data-s="s-mm-metrics"></span>)</span>
+pip install -r requirements.txt
+ruff check . &amp;&amp; pytest
+git add requirements.txt app/main.py tests/test_tasks.py
+git commit -m "feat: expõe métricas do Prometheus em /metrics"
+git push -u origin feat/metricas</div>
+          <p><span class="who b">B</span> revisa: roda a API, faz <span class="code">curl localhost:8000/metrics</span> e aprova. <span class="who a">A</span> faz o merge.</p>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who b">B</span> Stack de monitoramento (PR 2)</div>
+          <div class="tree">git switch main &amp;&amp; git pull
+git switch -c feat/monitoring
+mkdir -p monitoring/grafana
+<span class="cm2"># docker-compose.yml, prometheus.yml e grafana/datasources.yml (slide <span class="sref" data-s="s-compose"></span>)</span>
+<span class="cm2"># alertas.yml (slide <span class="sref" data-s="s-alertas"></span>)</span>
+cd monitoring &amp;&amp; docker compose up -d --build
+docker compose ps &amp;&amp; cd ..
+git add monitoring
+git commit -m "feat(monitoring): adiciona Prometheus, Grafana e alertas"
+git push -u origin feat/monitoring</div>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who a">A</span> Revise subindo a stack e monte o painel</div>
+          <p>No seu playground, suba o PR 2 e confira os alvos <b>UP</b> (slide <span class="sref" data-s="s-mm-stack"></span>). Aprove e faça o merge. Depois, numa branch nova <span class="code">feat/dashboard</span>, monte o painel do slide <span class="sref" data-s="s-grafana"></span>, exporte o JSON para <span class="code">monitoring/grafana/taskflow-dashboard.json</span> e abra o <b>PR 3</b>.</p>
+          <p class="ok">✓ Confira: o painel tem tráfego, latência p95, erros, memória e "API no ar".</p>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who b">B</span> ChatOps (PR 4)</div>
+          <p>Crie o webhook e o secret <span class="code">DISCORD_WEBHOOK_URL</span> (slide <span class="sref" data-s="s-mm-chatops"></span>).</p>
+          <div class="tree">git switch main &amp;&amp; git pull
+git switch -c feat/chatops
+<span class="cm2"># monitoring/alertmanager.yml (slide <span class="sref" data-s="s-chatops"></span>)</span>
+<span class="cm2"># passo "Avisar no Discord" no fim do cd.yml</span>
+echo "monitoring/discord_webhook_url" >> .gitignore
+git add .gitignore monitoring/alertmanager.yml .github/workflows/cd.yml
+git commit -m "feat(chatops): avisa alertas e deploys no Discord"
+git push -u origin feat/chatops</div>
+          <p><span class="who a">A</span> revisa conferindo que <b>nenhuma URL</b> de webhook aparece nos arquivos do PR, e faz o merge.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================================================ CHECKPOINT 6 · PARTE 2 -->
+  <section class="slide hands-on tall" id="s-cp2">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Checkpoint 6 · passo a passo · parte 2 de 2 <span class="mm-badge">⏱ 40 min + vídeo</span></div>
+      <h2 class="stitle animate delay-1">Parte 2: evidências, README final, vídeo e tag v1.0</h2>
+      <div class="ctx animate delay-2"><b class="tag">Onde fazer</b> Num Ubuntu Playground novo, os dois juntos em chamada, com um compartilhando a tela. A sessão dura cerca de 1 hora: <b>tire os prints antes de fechar</b>.</div>
+      <ol class="cp-steps animate delay-3" start="5">
+        <li>
+          <div class="cp-h"><span class="who ab">A+B</span> Prints do monitoramento</div>
+          <div class="tree">git clone https://github.com/USUARIO/taskflow.git
+cd taskflow/monitoring
+read -s -p "URL do webhook: " URL &amp;&amp; echo
+printf '%s' "$URL" > discord_webhook_url
+docker compose --profile alertas up -d --build
+<span class="cm2"># gere tráfego e erros (slide <span class="sref" data-s="s-mm-stack"></span>)</span>
+docker compose stop taskflow     <span class="cm2"># espere o alerta</span>
+docker compose start taskflow    <span class="cm2"># espere o RESOLVED</span></div>
+          <p>Salve em <span class="code">docs/img/</span>: <span class="code">grafana-dashboard.png</span> (painel com tráfego), <span class="code">prometheus-alerta.png</span> (Alerts com <i>firing</i>) e <span class="code">discord-alerta.png</span> (FIRING e RESOLVED no canal).</p>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who b">B</span> README final e PBL (PR 5)</div>
+          <div class="tree">git switch main &amp;&amp; git pull
+git switch -c docs/entrega-final</div>
+          <p>Reescreva o README com o modelo do slide <span class="sref" data-s="s-cp-codigo"></span>, aproveitando as seções dos checkpoints anteriores. Crie <span class="code">docs/pbl-semana6.md</span> e acrescente os prints em <span class="code">docs/img/</span>. Abra o PR; <span class="who a">A</span> revisa e faz o merge.</p>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who a">A</span> Tag v1.0: ela publica a imagem e avisa o Discord</div>
+          <p>Com os 5 PRs na main e a CI verde:</p>
+          <div class="tree">git switch main &amp;&amp; git pull
+git tag v1.0
+git push --tags</div>
+          <p>O workflow <b>CD</b> publica <span class="code">ghcr.io/seuusuario/taskflow:v1.0</span> e, no último passo, posta no canal. Print: <span class="code">docs/img/discord-deploy.png</span>, num commit de documentação depois da tag.</p>
+        </li>
+        <li>
+          <div class="cp-h"><span class="who ab">A+B</span> Grave o vídeo de até 5 minutos</div>
+          <p>Siga o roteiro do slide <span class="sref" data-s="s-entrega"></span>: um commit indo do PR até o painel. Publique no YouTube como <b>não listado</b> ou no Google Drive com acesso por link, e coloque o link no README.</p>
+        </li>
+        <li class="wide">
+          <div class="cp-h"><span class="who ab">A+B</span> Confira e entregue</div>
+          <p>Passe pelo checklist do slide <span class="sref" data-s="s-cp-check"></span>. Os dois integrantes enviam no AVA o link do repositório e o link do vídeo.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================================================ CHECKPOINT 6 · CÓDIGO E MODELOS -->
+  <section class="slide hands-on tall" id="s-cp-codigo">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Checkpoint 6 · modelos</div>
+      <h2 class="stitle animate delay-1">Modelos do README final e do PBL</h2>
+      <p class="subtitle animate delay-2">O código está nos slides <span class="sref" data-s="s-mm-metrics"></span> (métricas), <span class="sref" data-s="s-compose"></span> (stack), <span class="sref" data-s="s-alertas"></span> (alertas) e <span class="sref" data-s="s-chatops"></span> (ChatOps). Troque <span class="code">USUARIO</span> pelo usuário do dono do fork.</p>
+      <div class="grid-2 animate delay-3" style="margin-top:.9rem; align-items:start;">
+        <div class="codeblock"><div class="cb-title">README.md · estrutura final</div><button class="copy">copiar</button>
+<pre># TaskFlow
+
+![CI](https://github.com/USUARIO/taskflow/actions/workflows/ci.yml/badge.svg)
+![CD](https://github.com/USUARIO/taskflow/actions/workflows/cd.yml/badge.svg)
+
+API REST de tarefas (FastAPI) com o ciclo DevOps completo:
+Git → CI → container → Kubernetes → IaC → monitoramento.
+
+🎥 Vídeo (5 min): [link]
+👥 Dupla: [nome A] e [nome B]
+
+## Arquitetura
+```text
+PR → CI (ruff, pytest) → merge → tag vX.Y → CD → ghcr.io
+                                              ↓
+          Terraform + Ansible → container → Prometheus → Grafana
+                                                ↓
+                                   Alertmanager → Discord
+```
+
+## Como rodar
+- Local: [comandos]
+- Docker: [seção do checkpoint 4]
+- Kubernetes: [seção do checkpoint 4]
+- Infraestrutura como código: [seção do checkpoint 5]
+- Monitoramento: `cd monitoring && docker compose up -d --build`
+
+## Monitoramento
+![Painel](docs/img/grafana-dashboard.png)
+![Alerta](docs/img/discord-alerta.png)
+
+## Decisões técnicas
+- [Por que rolling update e não blue-green]
+- [Por que os limites dos alertas]
+- [O que faríamos com mais tempo]</pre></div>
+        <div>
+          <div class="codeblock"><div class="cb-title">docs/pbl-semana6.md</div><button class="copy">copiar</button>
+<pre># Situação-problema: ComeBem
+
+## 1. O que medir
+| Sinal | Métrica do ComeBem | Consulta PromQL |
+| --- | --- | --- |
+| Latência |  |  |
+| Tráfego |  |  |
+| Erros |  |  |
+| Saturação |  |  |
+
+## 2. Painel das 12h
+![Painel](img/grafana-dashboard.png)
+
+## 3. Alertas
+| Nome | Expressão | for | Severidade | Por quê |
+| --- | --- | --- | --- | --- |
+|  |  |  | critical |  |
+|  |  |  | warning |  |
+
+## 4. ChatOps
+![Alerta no canal](img/discord-alerta.png)</pre></div>
+          <div class="warn-box"><b>Nenhum texto entre colchetes</b> pode sobrar no README e no PBL. O link do vídeo precisa abrir sem pedir login.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ ENTREGA FINAL -->
+  <section class="slide tall" id="s-entrega">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Entrega final · Avaliação</div>
+      <h2 class="stitle animate delay-1">Rubrica do projeto e roteiro do vídeo</h2>
+      <p class="subtitle animate delay-2">O projeto vale 10 pontos, na composição das atividades do 2º bimestre (checkpoints 4 a 6 + entrega final). É avaliado pelo que está no repositório na tag <span class="code">v1.0</span> e pelo vídeo.</p>
+      <div class="tbl-wrap animate delay-3" style="margin-top:.8rem;"><table class="cmp">
+        <tr><th>Critério</th><th>Peso</th><th>Excelente (100%)</th><th>Adequado (60%)</th><th>Insuficiente (20%)</th></tr>
+        <tr><td>Pipeline CI/CD funcionando</td><td>2,5</td><td>Lint, testes, build e push automáticos; PR bloqueado se falhar</td><td>Pipeline roda, mas com etapas manuais</td><td>Pipeline ausente ou sempre falhando</td></tr>
+        <tr><td>Containerização e deploy</td><td>2,0</td><td>Imagem enxuta, tag versionada, deploy e rollback em K8s</td><td>Imagem funciona, sem K8s ou rollback</td><td>Sem Dockerfile funcional</td></tr>
+        <tr><td>Infraestrutura como código</td><td>1,5</td><td>Terraform e Ansible idempotentes, sem segredos</td><td>Apenas uma ferramenta, ou não idempotente</td><td>Configuração manual</td></tr>
+        <tr><td>Monitoramento e ChatOps</td><td>1,5</td><td>Métricas, dashboard, alerta e notificação no chat</td><td>Dashboard sem alerta ou notificação</td><td>Sem monitoramento</td></tr>
+        <tr><td>Boas práticas de Git</td><td>1,5</td><td>Commits atômicos e padronizados, PRs revisados, branches curtas</td><td>Commits genéricos, poucos PRs</td><td>Commits diretos na main</td></tr>
+        <tr><td>README técnico e vídeo</td><td>1,0</td><td>Arquitetura, como rodar, decisões técnicas, badges</td><td>Instruções básicas</td><td>README vazio ou ausente</td></tr>
+      </table></div>
+      <div class="cd-flow animate delay-4" style="margin-top:.9rem;">
+        <div class="cd-row"><span class="cd-lbl">Vídeo · até 5 min</span><span class="cd-st">0:00 dupla e projeto</span><span class="cd-ar">→</span><span class="cd-st">0:30 commit e PR com CI</span><span class="cd-ar">→</span><span class="cd-st">1:30 merge, tag e imagem no GHCR</span><span class="cd-ar">→</span><span class="cd-st">2:30 terraform apply e playbook</span><span class="cd-ar">→</span><span class="cd-st gate">3:30 painel, API derrubada, alerta no Discord</span><span class="cd-ar">→</span><span class="cd-st auto">4:30 o que aprenderam</span></div>
+      </div>
+      <div class="info-box animate delay-4"><b>Dica de gravação:</b> deixe os comandos prontos num arquivo e os ambientes já no ar antes de gravar. A CI e o CD levam alguns minutos: corte a espera no vídeo. Mostre a <b>tela</b>, não slides.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CONFERÊNCIA -->
+  <section class="slide hands-on tall" id="s-cp-check">
+    <div class="slide-inner" style="max-width:980px;">
+      <div class="kicker animate"><span class="knum"></span>Checkpoint 6 · conferência final</div>
+      <h2 class="stitle animate delay-1">Antes de entregar: confira os 10 itens</h2>
+      <p class="subtitle animate delay-2">Faça a conferência com a dupla. Se algum item falhar, volte ao passo correspondente nos slides <span class="sref" data-s="s-cp1"></span> e <span class="sref" data-s="s-cp2"></span>.</p>
+      <div class="card animate delay-3" style="margin-top:.9rem;">
+        <h3 class="accent">Checklist (fica salvo neste navegador)</h3>
+        <div class="check-list" data-check="entrega" style="margin-top:.5rem;">
+          <label class="check-item"><input type="checkbox" id="en1"><div><div class="ci-t">Rota /metrics com teste e CI verde</div><div class="ci-d"><span class="code">test_metricas_expostas</span> passa e a cobertura continua ≥ 70%.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en2"><div><div class="ci-t">monitoring/ sobe com um comando</div><div class="ci-d"><span class="code">docker compose up -d --build</span> deixa taskflow, prometheus e grafana rodando; alvos UP.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en3"><div><div class="ci-t">Dashboard com os 4 sinais, em JSON no repositório</div><div class="ci-d"><span class="code">monitoring/grafana/taskflow-dashboard.json</span> e o print <span class="code">grafana-dashboard.png</span>.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en4"><div><div class="ci-t">Alerta disparando e normalizando</div><div class="ci-d">Prints do Prometheus (<i>firing</i>) e do Discord (FIRING e RESOLVED).</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en5"><div><div class="ci-t">Deploy v1.0 avisado no Discord</div><div class="ci-d">Workflow CD verde com a tag <span class="code">v1.0</span> e o print <span class="code">discord-deploy.png</span>.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en6"><div><div class="ci-t">Nenhum segredo no repositório</div><div class="ci-d">A URL do webhook só existe no secret do GitHub e no arquivo ignorado <span class="code">monitoring/discord_webhook_url</span>.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en7"><div><div class="ci-t">README técnico final</div><div class="ci-d">Badges, arquitetura, como rodar cada camada, monitoramento, decisões técnicas e link do vídeo.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en8"><div><div class="ci-t">docs/pbl-semana6.md completo</div><div class="ci-d">4 sinais, painel, 2 alertas justificados e o print do canal; nenhum texto entre colchetes.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en9"><div><div class="ci-t">Vídeo de até 5 minutos, abrindo sem login</div><div class="ci-d">Mostra um commit indo do PR até o painel e o alerta no chat.</div></div></label>
+          <label class="check-item"><input type="checkbox" id="en10"><div><div class="ci-t">Links enviados no AVA pelos dois integrantes</div><div class="ci-d">Repositório e vídeo, até terça, 15/12/2026, 23h59.</div></div></label>
+        </div>
+        <div class="check-meter" id="entregaMeter"><span>0/10</span><div class="check-bar"><span></span></div></div>
+        <div class="deep"><span>📖 Para aprofundar:</span><a href="https://prometheus.io/docs/prometheus/latest/getting_started/" target="_blank" rel="noopener">Prometheus · Getting started</a><a href="https://grafana.com/docs/grafana/latest/" target="_blank" rel="noopener">Grafana · documentação</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PLANO -->
+  <section class="slide" id="s-plano">
+    <div class="slide-inner" style="max-width:980px;">
+      <div class="kicker animate"><span class="knum"></span>Autoestudo</div>
+      <h2 class="stitle animate delay-1">Seu plano da Semana 6 (≈ 5h40)</h2>
+      <p class="subtitle animate delay-2">Sugestão de ordem. Marque o que concluir (fica salvo neste navegador).</p>
+      <div class="check-list animate delay-3" data-check="week" style="margin-top:.9rem;">
+        <label class="check-item"><input type="checkbox" id="w6a"><div><div class="ci-t">Revisar este material</div><div class="ci-d">Refaça o simulador do rate() e os treinos dos sinais e dos alertas.</div></div><span class="ci-time">15 min</span></label>
+        <label class="check-item"><input type="checkbox" id="w6b"><div><div class="ci-t">Trilha de estudo: itens 1 a 6</div><div class="ci-d">Livros da bibliografia e documentação oficial, na ordem do slide <span class="sref" data-s="s-trilha"></span>.</div></div><span class="ci-time">1h45</span></label>
+        <label class="check-item"><input type="checkbox" id="w6c"><div><div class="ci-t">Laboratório: PromQL e LogQL</div><div class="ci-d">Partes 1 a 3 do slide <span class="sref" data-s="s-lab"></span>.</div></div><span class="ci-time">1 h</span></label>
+        <label class="check-item"><input type="checkbox" id="w6d"><div><div class="ci-t">Situação-problema ComeBem</div><div class="ci-d">docs/pbl-semana6.md, entregue via PR.</div></div><span class="ci-time">30 min</span></label>
+        <label class="check-item"><input type="checkbox" id="w6e"><div><div class="ci-t">Projeto TaskFlow: checkpoint 6 e entrega final</div><div class="ci-d">Métricas, stack, painel, ChatOps, README, vídeo e tag v1.0.</div></div><span class="ci-time">2 h</span></label>
+        <label class="check-item"><input type="checkbox" id="w6f"><div><div class="ci-t">Curso LFS162: módulo de observabilidade</div><div class="ci-d">Termine o curso e emita o badge digital.</div></div><span class="ci-time">10 min</span></label>
+      </div>
+      <div class="check-meter" id="weekMeter"><span>0/6</span><div class="check-bar"><span></span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ TRILHA -->
+  <section class="slide tall" id="s-trilha">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Trilha de estudo da semana</div>
+      <h2 class="stitle animate delay-1">O que estudar, em que ordem e para quê</h2>
+      <p class="subtitle animate delay-2">Siga na ordem. Os itens <span class="req ob">obrigatório</span> cobrem a prova e o checkpoint; os <span class="req">complementar</span> aprofundam e ficam fora das ~5h40 da semana. A última coluna diz o que você deve saber explicar ao terminar.</p>
+      <div class="tbl-wrap animate delay-3" style="margin-top:.8rem;">
+        <table class="cmp trail">
+          <tr><th>#</th><th>Estude</th><th>Onde</th><th>Tempo</th><th>Ao terminar, você sabe…</th></tr>
+          <tr><td>1</td><td>Monitoramento e feedback em DevOps <span class="req ob">obrigatório</span></td><td>MONTEIRO et al. <i>DevOps</i> (SAGAH) e MUNIZ et al. <i>Jornada DevOps</i>: capítulos sobre monitoramento, telemetria e feedback</td><td>30 min</td><td class="goal">explicar por que monitorar faz parte do DevOps</td></tr>
+          <tr><td>2</td><td>Os 4 sinais de ouro <span class="req ob">obrigatório</span></td><td><a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">Google SRE Book: Monitoring Distributed Systems</a></td><td>25 min</td><td class="goal">citar e explicar latência, tráfego, erros e saturação</td></tr>
+          <tr><td>3</td><td>Prometheus na prática <span class="req ob">obrigatório</span></td><td><a href="https://prometheus.io/docs/prometheus/latest/getting_started/" target="_blank" rel="noopener">Prometheus: Getting started</a> e <a href="https://prometheus.io/docs/prometheus/latest/querying/basics/" target="_blank" rel="noopener">Querying basics</a></td><td>25 min</td><td class="goal">escrever consultas com rate() e sum by</td></tr>
+          <tr><td>4</td><td>Grafana <span class="req ob">obrigatório</span></td><td><a href="https://grafana.com/tutorials/" target="_blank" rel="noopener">Grafana: tutoriais oficiais</a>, "Grafana fundamentals"</td><td>20 min</td><td class="goal">montar um painel e uma fonte de dados</td></tr>
+          <tr><td>5</td><td>Regras de alerta <span class="req ob">obrigatório</span></td><td><a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/" target="_blank" rel="noopener">Prometheus: Alerting rules</a></td><td>10 min</td><td class="goal">escrever uma regra com for, labels e annotations</td></tr>
+          <tr><td>6</td><td>ChatOps e webhooks <span class="req ob">obrigatório</span></td><td><a href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks" target="_blank" rel="noopener">Discord: Intro to Webhooks</a> ou <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noopener">Slack: Incoming Webhooks</a></td><td>10 min</td><td class="goal">enviar uma mensagem ao chat por webhook</td></tr>
+          <tr><td>7</td><td>Logs com Elastic Stack <span class="req">complementar</span></td><td><a href="https://www.elastic.co/elastic-stack" target="_blank" rel="noopener">Elastic Stack: visão geral</a></td><td>15 min</td><td class="goal">comparar ELK e Loki</td></tr>
+          <tr><td>8</td><td>Nuvem e monitoramento <span class="req">complementar</span></td><td>SILVA, F. R. <i>Cloud Computing</i> (SAGAH): capítulos sobre gerenciamento e monitoramento de recursos</td><td>20 min</td><td class="goal">relacionar saturação com custo na nuvem</td></tr>
+        </table>
+      </div>
+      <div class="info-box animate delay-4"><b>Livros da bibliografia:</b> estão on-line nas bibliotecas virtuais da UNIPAR (portal do aluno). Abra o <b>sumário</b> e procure pelo tema indicado.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BIBLIOTECA -->
+  <section class="slide tall" id="s-fontes">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Biblioteca da semana</div>
+      <h2 class="stitle animate delay-1">Livros, documentação oficial e cursos</h2>
+      <div class="grid-3 animate delay-2" style="margin-top:.9rem; align-items:start;">
+        <div class="card lib">
+          <h4>📚 Livros</h4>
+          <ul>
+            <li><b>MONTEIRO, E. R. et al.</b> <i>DevOps.</i> SAGAH (on-line). <span class="find">Procure: monitoramento; feedback contínuo.</span></li>
+            <li><b>MUNIZ, A. et al.</b> <i>Jornada DevOps.</i> Brasport (on-line). <span class="find">Procure: telemetria; monitoramento; comunicação entre equipes.</span></li>
+            <li><b>SILVA, F. R.</b> <i>Cloud Computing.</i> SAGAH (on-line). <span class="find">Procure: gerenciamento e monitoramento de recursos.</span></li>
+            <li><b>MUNIZ, A. et al.</b> <i>Jornada Azure DevOps.</i> Brasport (on-line). <span class="find">Complementar. Procure: monitoramento e colaboração.</span></li>
+            <li><b>BEYER, B. et al.</b> <i>Site Reliability Engineering.</i> O'Reilly. <span class="find">Fora da biblioteca da UNIPAR, mas <a href="https://sre.google/sre-book/table-of-contents/" target="_blank" rel="noopener">gratuito on-line</a>.</span></li>
+          </ul>
+        </div>
+        <div class="card lib">
+          <h4>📘 Documentação oficial</h4>
+          <ul>
+            <li><a href="https://prometheus.io/docs/prometheus/latest/getting_started/" target="_blank" rel="noopener">Prometheus: Getting started</a></li>
+            <li><a href="https://prometheus.io/docs/prometheus/latest/querying/basics/" target="_blank" rel="noopener">PromQL: Querying basics</a> <span class="find">Seletores, rate(), sum by, histogram_quantile.</span></li>
+            <li><a href="https://grafana.com/docs/grafana/latest/" target="_blank" rel="noopener">Grafana: documentação</a></li>
+            <li><a href="https://grafana.com/docs/loki/latest/" target="_blank" rel="noopener">Grafana Loki</a> · <a href="https://grafana.com/docs/alloy/latest/" target="_blank" rel="noopener">Grafana Alloy</a></li>
+            <li><a href="https://prometheus.io/docs/alerting/latest/configuration/" target="_blank" rel="noopener">Alertmanager: configuração</a> <span class="find">Inclui discord_configs, slack_configs e msteams_configs.</span></li>
+            <li><a href="https://github.com/trallnag/prometheus-fastapi-instrumentator" target="_blank" rel="noopener">prometheus-fastapi-instrumentator</a></li>
+          </ul>
+        </div>
+        <div class="card lib">
+          <h4>🎓 Cursos e prática extra</h4>
+          <ul>
+            <li><a href="https://training.linuxfoundation.org/training/introduction-to-devops-and-site-reliability-engineering-lfs162/" target="_blank" rel="noopener"><b>LFS162</b>: Introduction to DevOps and SRE</a> <span class="find">Linux Foundation · gratuito · badge digital. Feche o curso esta semana.</span></li>
+            <li><a href="https://grafana.com/tutorials/" target="_blank" rel="noopener"><b>Grafana</b>: tutoriais oficiais</a> <span class="find">Gratuitos, sem certificado.</span></li>
+            <li><a href="https://killercoda.com/playgrounds" target="_blank" rel="noopener">Killercoda Playgrounds</a> <span class="find">Ubuntu com Docker e docker compose, no navegador.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="warn-box animate delay-3"><b>Deu erro?</b> Alvo <i>DOWN</i> = nome errado no <span class="code">targets</span> ou API parada (<span class="code">docker compose logs taskflow</span>). Painel <i>No data</i> = gere tráfego e espere duas coletas (30 s). Alertmanager não sobe = falta o arquivo <span class="code">discord_webhook_url</span>.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ GLOSSÁRIO -->
+  <section class="slide tall" id="s-glossario">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Glossário da aula</div>
+      <h2 class="stitle animate delay-1">Termos que você precisa dominar</h2>
+      <dl class="gloss animate delay-2">
+        <div><dt>Monitoramento</dt><dd>Coletar, visualizar e alertar sobre dados de um sistema em funcionamento.</dd></div>
+        <div><dt>Observabilidade</dt><dd>Capacidade de entender o estado interno do sistema, inclusive em falhas imprevistas, pelos dados que ele emite.</dd></div>
+        <div><dt>Métrica</dt><dd>Valor numérico medido ao longo do tempo, com rótulos.</dd></div>
+        <div><dt>Log</dt><dd>Registro de um evento, com data, hora e detalhes.</dd></div>
+        <div><dt>Trace</dt><dd>Caminho de uma requisição entre serviços, com o tempo de cada etapa.</dd></div>
+        <div><dt>4 sinais de ouro</dt><dd>Latência, tráfego, erros e saturação.</dd></div>
+        <div><dt>Percentil (p95)</dt><dd>Valor abaixo do qual estão 95% das medições.</dd></div>
+        <div><dt>Counter</dt><dd>Métrica que só cresce (ou zera ao reiniciar). Usada com rate().</dd></div>
+        <div><dt>Gauge</dt><dd>Métrica que sobe e desce, como memória em uso.</dd></div>
+        <div><dt>Histogram</dt><dd>Métrica que conta valores por faixa (buckets) e permite calcular percentis.</dd></div>
+        <div><dt>Scrape</dt><dd>Coleta: o Prometheus lê o /metrics de um alvo.</dd></div>
+        <div><dt>PromQL / LogQL</dt><dd>Linguagens de consulta do Prometheus e do Loki.</dd></div>
+        <div><dt>Regra de alerta</dt><dd>Condição em PromQL que, mantida pelo tempo do for, dispara um alerta.</dd></div>
+        <div><dt>Fadiga de alertas</dt><dd>Quando há tantos alertas sem importância que o time passa a ignorá-los.</dd></div>
+        <div><dt>ChatOps</dt><dd>Levar eventos de operação (deploys, alertas) para o chat da equipe.</dd></div>
+        <div><dt>Webhook</dt><dd>URL que recebe dados por HTTP POST, usada para integrar sistemas.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============================================================ AUTOAVALIAÇÃO -->
+  <section class="slide" id="s-autoavaliacao">
+    <div class="slide-inner" style="max-width:980px;">
+      <div class="kicker animate"><span class="knum"></span>Autoavaliação</div>
+      <h2 class="stitle animate delay-1">Antes da prova, você consegue…</h2>
+      <p class="subtitle animate delay-2">Marque só o que conseguir fazer <b>sem consultar</b>. O que ficar desmarcado, revise pela seção indicada (fica salvo neste navegador).</p>
+      <div class="check-list animate delay-3" data-check="auto" style="margin-top:.9rem;">
+        <label class="check-item"><input type="checkbox" id="au6a"><div><div class="ci-t">Explicar métricas, logs e traces e para que serve cada um</div></div><span class="review-hint">slide <span class="sref" data-s="s-monitorar"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6b"><div><div class="ci-t">Citar os 4 sinais de ouro com um exemplo de cada</div></div><span class="review-hint">slide <span class="sref" data-s="s-sinais"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6c"><div><div class="ci-t">Explicar como o Prometheus coleta e os tipos de métrica</div></div><span class="review-hint">slides <span class="sref" data-s="s-prometheus"></span> e <span class="sref" data-s="s-metricas"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6d"><div><div class="ci-t">Dizer por que se usa rate() com contadores</div></div><span class="review-hint">slide <span class="sref" data-s="s-promql"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6e"><div><div class="ci-t">Subir a stack e montar um painel no Grafana</div></div><span class="review-hint">slides <span class="sref" data-s="s-compose"></span> a <span class="sref" data-s="s-grafana"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6f"><div><div class="ci-t">Escrever uma regra de alerta e dizer o que o for faz</div></div><span class="review-hint">slides <span class="sref" data-s="s-alertas"></span> e <span class="sref" data-s="s-alertas-bons"></span></span></label>
+        <label class="check-item"><input type="checkbox" id="au6g"><div><div class="ci-t">Explicar ChatOps e enviar uma mensagem por webhook</div></div><span class="review-hint">slides <span class="sref" data-s="s-chatops"></span> e <span class="sref" data-s="s-mm-chatops"></span></span></label>
+      </div>
+      <div class="check-meter" id="autoMeter"><span>0/7</span><div class="check-bar"><span></span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ QUIZ -->
+  <section class="slide" id="s-quiz">
+    <div class="slide-inner">
+      <div class="kicker animate"><span class="knum"></span>Fixação</div>
+      <h2 class="stitle animate delay-1">Fixação: responda antes de clicar</h2>
+      <div class="quiz-list animate delay-2" id="quizList" style="margin-top:.8rem;"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ FIM -->
+  <section class="slide" id="s-fim">
+    <div class="slide-inner">
+      <div class="kicker animate">Encerramento da disciplina</div>
+      <h2 class="title animate delay-1" style="font-size:clamp(1.8rem,3.4vw,2.6rem);">Em seis semanas, um código solto virou um <span class="accent-b">sistema</span> que se testa, se entrega e <span class="accent">avisa quando algo dá errado</span>.</h2>
+      <div class="journey animate delay-2">
+        <div><div class="v">v0.1</div><p>Git e cultura DevOps</p></div>
+        <div><div class="v">v0.2</div><p>Branches, PRs e revisão</p></div>
+        <div><div class="v">v0.3</div><p>CI com testes</p></div>
+        <div><div class="v">v0.4</div><p>Docker, CD e Kubernetes</p></div>
+        <div><div class="v">v0.5</div><p>Terraform e Ansible</p></div>
+        <div class="last"><div class="v">v1.0</div><p>Monitoramento e ChatOps</p></div>
+      </div>
+      <div class="grid-2 animate delay-3" style="margin-top:1.2rem; max-width:860px;">
+        <div class="card"><h3 class="accent">Até terça, 15/12, 23h59</h3><p>Entrega final: tag <span class="code">v1.0</span>, README técnico, <span class="code">docs/pbl-semana6.md</span> e vídeo de até 5 minutos, com os links no AVA.</p></div>
+        <div class="card"><h3 class="accent-b">Prova do 2º bimestre e prova integrada</h3><p>Nas datas do calendário acadêmico. Revise com a autoavaliação e o quiz de cada aula: todos os decks continuam disponíveis no site da disciplina.</p></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ======================================================================
+   MOTOR DO DECK — scroll-snap + nav por pontos + teclado + numeração
+   ====================================================================== */
+const deck = document.getElementById('deck');
+const slides = Array.from(document.querySelectorAll('.slide'));
+const dotnav = document.getElementById('dotnav');
+const slideNo = document.getElementById('slideNo');
+const progress = document.getElementById('progress');
+document.getElementById('totalNo').textContent = String(slides.length).padStart(2,'0');
+
+slides.forEach((s,i)=>{
+  const b = document.createElement('button');
+  b.setAttribute('aria-label','slide '+(i+1));
+  b.addEventListener('click', ()=> s.scrollIntoView({behavior:'smooth'}));
+  dotnav.appendChild(b);
+});
+const dots = Array.from(dotnav.children);
+const pad = n => String(n).padStart(2,'0');
+slides.forEach((s,i)=>{ const k=s.querySelector('.knum'); if(k) k.textContent = pad(i+1)+' · '; });
+document.querySelectorAll('.toc a').forEach(a=>{ const t=document.querySelector(a.getAttribute('href')); const n=a.querySelector('.n'); if(t&&n) n.textContent = pad(slides.indexOf(t)+1); });
+document.querySelectorAll('.sref').forEach(r=>{ const t=document.getElementById(r.dataset.s); if(t) r.textContent = pad(slides.indexOf(t)+1); });
+
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('in-view'); }
+    if(e.isIntersecting && e.intersectionRatio > .55){
+      const i = slides.indexOf(e.target);
+      dots.forEach(d=>d.classList.remove('active'));
+      dots[i].classList.add('active');
+      slideNo.innerHTML = String(i+1).padStart(2,'0')+' <span style="color:var(--text-faint)">/</span> <b>'+String(slides.length).padStart(2,'0')+'</b>';
+      progress.style.width = ((i+1)/slides.length*100)+'%';
+    }
+  });
+}, {threshold:[0,.2,.55,1]});
+slides.forEach(s=>io.observe(s));
+slides[0].classList.add('in-view');
+
+document.addEventListener('keydown', (e)=>{
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const curr = Math.max(0, dots.findIndex(d=>d.classList.contains('active')));
+  if(['ArrowDown','PageDown'].includes(e.key)){ e.preventDefault(); slides[Math.min(curr+1, slides.length-1)].scrollIntoView({behavior:'smooth'}); }
+  else if(['ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); slides[Math.max(curr-1,0)].scrollIntoView({behavior:'smooth'}); }
+  else if(e.key==='Escape'){ slides[0].scrollIntoView({behavior:'smooth'}); }
+});
+document.querySelectorAll('.toc a').forEach(a=>{
+  a.addEventListener('click', ev=>{ ev.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'}); });
+});
+
+/* ===== Gabaritos expansíveis (cards estáticos) ===== */
+function bindQ(root){ root.querySelectorAll('.qcard .qhead').forEach(hd=>{ hd.addEventListener('click', ()=> hd.parentElement.classList.toggle('open')); }); }
+document.querySelectorAll('.quiz-list.static').forEach(bindQ);
+
+/* ===== Botões copiar ===== */
+function copyText(btn, txt, pre){
+  const done = ()=>{ btn.textContent='copiado ✓'; setTimeout(()=>btn.textContent='copiar',1600); };
+  const fallback = ()=>{ if(pre){ const r=document.createRange(); r.selectNodeContents(pre); const s=getSelection(); s.removeAllRanges(); s.addRange(r); } btn.textContent='selecionado: Ctrl+C'; setTimeout(()=>btn.textContent='copiar',2200); };
+  try{ navigator.clipboard.writeText(txt).then(done, fallback); }catch(e){ fallback(); }
+}
+document.querySelectorAll('.codeblock .copy').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const pre = btn.parentElement.querySelector('pre');
+    const key = btn.dataset.copy;
+    copyText(btn, key && window[key] ? window[key] : pre.innerText, pre);
+  });
+});
+
+/* ===== Checklists com localStorage ===== */
+document.querySelectorAll('.check-list[data-check]').forEach(list=>{
+  const key = 'devops-aula06-'+list.dataset.check;
+  const meter = document.getElementById(list.dataset.check+'Meter');
+  const boxes = Array.from(list.querySelectorAll('input[type=checkbox]'));
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(key)||'{}'); }catch(e){}
+  function render(){
+    let n=0; boxes.forEach(b=>{ b.closest('.check-item').classList.toggle('done', b.checked); if(b.checked) n++; });
+    meter.querySelector('span').textContent = n+'/'+boxes.length;
+    meter.querySelector('.check-bar span').style.width = (n/boxes.length*100)+'%';
+  }
+  boxes.forEach(b=>{
+    b.checked = !!saved[b.id];
+    b.addEventListener('change', ()=>{ saved[b.id]=b.checked; try{ localStorage.setItem(key, JSON.stringify(saved)); }catch(e){} render(); });
+  });
+  render();
+});
+
+/* ===== Utilitário: exercício de múltipla escolha em sequência ===== */
+function makeDrill(cfg){
+  let i=0, ok=0, tot=0, answered=false;
+  const q=document.getElementById(cfg.q), fb=document.getElementById(cfg.fb), sc=document.getElementById(cfg.score), ct=document.getElementById(cfg.count);
+  const btns=Array.from(document.querySelectorAll('['+cfg.attr+']'));
+  function load(){ answered=false; const it=cfg.items[i]; if(cfg.html) q.innerHTML=it.q; else q.textContent=it.q; ct.textContent=cfg.label+' '+(i+1)+' de '+cfg.items.length; fb.className='verdict'; fb.textContent=cfg.prompt; btns.forEach(b=>b.disabled=false); }
+  function answer(v){
+    if(answered) return; answered=true; tot++;
+    const it=cfg.items[i], right=v===it.a; if(right) ok++;
+    const last=i===cfg.items.length-1;
+    fb.className='verdict '+(right?'ok':'no');
+    fb.innerHTML='<b class="t">'+(right?'✓ Isso mesmo!':'✗ A resposta é: '+(cfg.names?cfg.names[it.a]:it.a)+'.')+'</b> '+it.why+'<br><button class="btn ghost" style="margin-top:.6rem;">'+(last?'recomeçar ↺':'próximo →')+'</button>';
+    fb.querySelector('button').addEventListener('click',()=>{ if(last){ i=0; ok=0; tot=0; sc.textContent='Acertos: 0 / 0'; } else i++; load(); });
+    sc.textContent='Acertos: '+ok+' / '+tot; btns.forEach(b=>b.disabled=true);
+  }
+  btns.forEach(b=>b.addEventListener('click',()=>answer(b.getAttribute(cfg.attr))));
+  load();
+}
+
+/* ===== Código anotado (clique na linha, painel explica) ===== */
+function annotate(cfg){
+  const pre=document.getElementById(cfg.pre), panel=document.getElementById(cfg.panel);
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  window[cfg.textKey]=cfg.lines.map(l=>l[0]).join('\n');
+  pre.innerHTML=cfg.lines.map((l,i)=>{
+    if(!l[1]) return '<span class="yl" aria-hidden="true">'+(esc(l[0])||' ')+'</span>';
+    let body;
+    const t=l[0];
+    if(/^\s*#/.test(t)) body='<span class="cm2">'+esc(t)+'</span>';
+    else { const m=/^(\s*)(- [\w.]+|[\w.\-]+|[{}\]]+)(.*)$/.exec(t); body=m?esc(m[1])+'<span class="yk">'+esc(m[2])+'</span>'+esc(m[3]):esc(t); }
+    return '<span class="yl" tabindex="0" role="button" data-i="'+i+'">'+body+'</span>';
+  }).join('');
+  const spans=Array.from(pre.querySelectorAll('.yl[data-i]'));
+  function show(i){
+    const l=cfg.lines[i], g=l[1];
+    spans.forEach(s=>s.classList.toggle('hot', cfg.lines[+s.dataset.i][1]===g));
+    panel.innerHTML='<h4>'+cfg.groups[g][0]+'</h4><span class="tag">linha '+(i+1)+'</span><p>'+(l[2]||cfg.groups[g][1])+'</p>';
+  }
+  spans.forEach(s=>{ s.addEventListener('click',()=>show(+s.dataset.i)); s.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); show(+s.dataset.i); } }); });
+  show(cfg.start);
+}
+
+/* ===== /metrics anotado ===== */
+annotate({pre:'mtCode', panel:'mtPanel', textKey:'mtText', start:2,
+  groups:{
+    meta:['Metadados','Linhas que começam com <span class="code">#</span> descrevem a métrica: <span class="code">HELP</span> é a explicação em texto e <span class="code">TYPE</span> é o tipo.'],
+    ctr:['Counter: http_requests_total','Quantas requisições a API já atendeu desde que iniciou, separadas por rota, método e status. Só cresce.'],
+    hist:['Histogram: http_request_duration_seconds','Tempo de resposta contado em faixas. Com ele, o Prometheus calcula percentis como o p95.'],
+    gauge:['Gauge: process_resident_memory_bytes','Memória RAM usada pelo processo da API agora. Sobe e desce. Serve para o sinal de saturação.']
+  },
+  lines:[
+    ['# HELP http_requests_total Total number of requests by method, status and handler.','meta'],
+    ['# TYPE http_requests_total counter','meta','O tipo <b>counter</b> avisa que o valor só cresce. Num gráfico, use sempre <span class="code">rate()</span> ou <span class="code">increase()</span> sobre ele.'],
+    ['http_requests_total{handler="/tasks",method="GET",status="2xx"} 400.0','ctr','<b>Nome</b> da métrica, <b>rótulos</b> entre chaves e o <b>valor</b>: 400 leituras de <span class="code">/tasks</span> com resposta de sucesso (2xx). Cada combinação de rótulos é uma série separada.'],
+    ['http_requests_total{handler="/tasks/{task_id}",method="PUT",status="4xx"} 40.0','ctr','40 atualizações que devolveram erro do cliente (4xx), como o 404 de tarefa inexistente. A rota aparece como modelo, <span class="code">{task_id}</span>, e não como cada id.'],
+    ['',null],
+    ['# TYPE http_request_duration_seconds histogram','meta','Um <b>histogram</b> vira várias linhas: uma por faixa (<span class="code">_bucket</span>), mais a contagem (<span class="code">_count</span>) e a soma (<span class="code">_sum</span>).'],
+    ['http_request_duration_seconds_bucket{handler="/tasks",le="0.1",method="GET"} 388.0','hist','<span class="code">le</span> = "menor ou igual a". 388 das 400 requisições levaram até 0,1 s. As faixas são <b>acumuladas</b>: cada uma inclui as anteriores.'],
+    ['http_request_duration_seconds_bucket{handler="/tasks",le="0.5",method="GET"} 399.0','hist','399 levaram até 0,5 s. Logo, 11 ficaram entre 0,1 e 0,5 s.'],
+    ['http_request_duration_seconds_bucket{handler="/tasks",le="1.0",method="GET"} 400.0','hist','Todas as 400 levaram até 1 s.'],
+    ['http_request_duration_seconds_bucket{handler="/tasks",le="+Inf",method="GET"} 400.0','hist','A faixa <span class="code">+Inf</span> (infinito) sempre contém todas. É igual ao <span class="code">_count</span>.'],
+    ['http_request_duration_seconds_count{handler="/tasks",method="GET"} 400.0','hist','Total de requisições medidas.'],
+    ['http_request_duration_seconds_sum{handler="/tasks",method="GET"} 12.73','hist','Soma de todos os tempos, em segundos. <span class="code">_sum / _count</span> dá a média: 12,73 ÷ 400 ≈ 0,03 s. Mas a média esconde os lentos; prefira o p95.'],
+    ['',null],
+    ['# TYPE process_resident_memory_bytes gauge','meta','O tipo <b>gauge</b> é um valor que sobe e desce. Use direto no gráfico, sem <span class="code">rate()</span>.'],
+    ['process_resident_memory_bytes 4.784128e+07','gauge','4,78 × 10⁷ bytes ≈ 46 MB de memória. Sem rótulos: é uma série só. Vem da biblioteca do Prometheus para Python, sem você escrever nada.']
+  ]});
+
+/* ===== Simulador: contador e rate() ===== */
+(function(){
+  const N=60, W=4; // 60 coletas de 15 s; janela de 1 min = 4 coletas
+  const c1=document.getElementById('rtC1'), c2=document.getElementById('rtC2'), panel=document.getElementById('rtPanel');
+  const m1=document.getElementById('rtMax'), m2=document.getElementById('rtMax2');
+  const btns=Array.from(document.querySelectorAll('[data-rt]'));
+  const info={
+    normal:['Dia normal','O contador sobe numa rampa quase reta: cerca de 3 requisições por segundo o tempo todo. O <b>rate()</b> mostra exatamente isso, uma linha estável em torno de 3.','Olhando só o contador, você vê que ele cresce, mas não consegue dizer se o tráfego está normal.'],
+    pico:['Pico do almoço','No meio da série, a rampa do contador fica mais inclinada. No <b>rate()</b>, isso vira um pico claro: de 3 para cerca de 15 req/s, e depois a volta ao normal.','É esse pico que o painel do ComeBem precisa mostrar às 12h.'],
+    queda:['API parou de receber','O contador fica <b>parado</b> (a rampa vira um platô). No <b>rate()</b>, a linha cai a zero. Num painel de contador, uma queda total é quase invisível.','Uma regra como <span class="code">sum(rate(http_requests_total[5m])) == 0</span> detectaria isso.'],
+    reinicio:['API reiniciou','Ao reiniciar, o contador <b>volta a zero</b>: é o único jeito de um counter "descer". O <b>rate()</b> entende a queda como reinício e segue mostrando ~3 req/s, sem um buraco falso.','Por isso não se faz conta "valor agora − valor antes" na mão: o rate() trata os reinícios por você.']
+  };
+  function rnd(i){ const x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
+  function gen(kind){
+    const inc=[], cnt=[]; let total=0;
+    for(let i=0;i<N;i++){
+      let r=3+ (rnd(i)-.5)*1.2;
+      if(kind==='pico' && i>=26 && i<38) r=14+(rnd(i+7)-.5)*3;
+      if(kind==='queda' && i>=32) r=0;
+      inc.push(r*15);
+    }
+    for(let i=0;i<N;i++){ if(kind==='reinicio' && i===34) total=0; total+=inc[i]; cnt.push(total); }
+    const rate=cnt.map((v,i)=>{
+      if(i<W) return null;
+      let inc2=0; for(let k=i-W+1;k<=i;k++){ const d=cnt[k]-cnt[k-1]; inc2+= d>=0?d:cnt[k]; }
+      return inc2/(W*15);
+    });
+    return {cnt,rate};
+  }
+  function draw(svg, data, color, maxLabel, fmt){
+    const w=svg.clientWidth||600, h=svg.clientHeight||118, pad=6;
+    const vals=data.filter(v=>v!==null), max=Math.max(1,...vals)*1.1;
+    const x=i=>pad+i*(w-2*pad)/(N-1), y=v=>h-pad-(v/max)*(h-2*pad);
+    let d='', started=false;
+    data.forEach((v,i)=>{ if(v===null) return; d+=(started?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' '; started=true; });
+    const grid=[.25,.5,.75].map(f=>'<line x1="'+pad+'" x2="'+(w-pad)+'" y1="'+(h-pad-f*(h-2*pad))+'" y2="'+(h-pad-f*(h-2*pad))+'" stroke="var(--border-soft)" stroke-dasharray="3 4"/>').join('');
+    svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    svg.innerHTML=grid+'<line x1="'+pad+'" x2="'+(w-pad)+'" y1="'+(h-pad)+'" y2="'+(h-pad)+'" stroke="var(--border)"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round"/>';
+    maxLabel.textContent='máx. '+fmt(Math.max(...vals));
+  }
+  let kind='normal';
+  function render(){
+    const {cnt,rate}=gen(kind);
+    draw(c1,cnt,'var(--gold)',m1,v=>Math.round(v)+' req');
+    draw(c2,rate,'var(--green)',m2,v=>v.toFixed(1)+' req/s');
+    const t=info[kind];
+    panel.innerHTML='<h4>'+t[0]+'</h4><span class="tag">15 minutos · uma coleta a cada 15 s</span><p>'+t[1]+'</p><div class="info-box" style="margin-top:.7rem;">'+t[2]+'</div>';
+  }
+  btns.forEach(b=>b.addEventListener('click',()=>{ kind=b.dataset.rt; btns.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); render(); }));
+  const ro=new ResizeObserver(render); ro.observe(c1);
+  render();
+})();
+
+/* ===== Treino: qual sinal de ouro? ===== */
+makeDrill({q:'sgQ', fb:'sgFb', score:'sgScore', count:'sgCount', attr:'data-sg', label:'Situação', prompt:'Qual sinal esta medição mostra?',
+  names:{latencia:'latência',trafego:'tráfego',erros:'erros',saturacao:'saturação'}, items:[
+  {q:'95% das requisições de /tasks levam até 1,8 segundo.', a:'latencia', why:'Tempo de resposta, medido pelo percentil 95.'},
+  {q:'A API recebe 350 requisições por segundo às 12h.', a:'trafego', why:'Volume de demanda por unidade de tempo.'},
+  {q:'3% das respostas da API são 5xx.', a:'erros', why:'Proporção de requisições que falharam.'},
+  {q:'O container usa 95% do limite de memória.', a:'saturacao', why:'O recurso está quase cheio. Mais um pouco e o Kubernetes reinicia o Pod.'},
+  {q:'O tempo de resposta do login subiu de 200 ms para 900 ms.', a:'latencia', why:'Mudança no tempo que o usuário espera.'},
+  {q:'A fila de pedidos tem 2.000 itens esperando processamento.', a:'saturacao', why:'Fila crescendo é sinal de que o sistema não dá conta do que chega.'},
+  {q:'O número de pedidos por minuto caiu pela metade sem motivo.', a:'trafego', why:'Queda de tráfego também é sinal de problema: talvez os clientes nem consigam chegar até a API.'},
+  {q:'Requisições a /tasks/{id} devolvem 404 para tarefas que existem.', a:'erros', why:'Respostas erradas, mesmo que rápidas, contam como erro.'}
+]});
+
+/* ===== Treino: bom alerta ou ruído? ===== */
+makeDrill({q:'alQ', fb:'alFb', score:'alScore', count:'alCount', attr:'data-al', label:'Alerta', prompt:'É um bom alerta ou ruído?',
+  names:{bom:'bom alerta',ruido:'ruído'}, items:[
+  {q:'"CPU acima de 70% por 10 segundos" acorda o plantonista.', a:'ruido', why:'É causa, não sintoma, e dura pouco. CPU alta com usuários bem atendidos não exige ação de madrugada.'},
+  {q:'"Mais de 5% de respostas 5xx por 5 minutos", severidade critical.', a:'bom', why:'Sintoma que o usuário sente, com duração mínima para não disparar por um erro isolado.'},
+  {q:'"API fora do ar (up == 0) por 1 minuto."', a:'bom', why:'O sistema parou: alguém precisa agir agora.'},
+  {q:'"Disco do servidor de logs em 61%" vai para o celular de todos.', a:'ruido', why:'Não exige ação imediata. Vira painel ou um warning quando estiver perto de encher.'},
+  {q:'"p95 de /checkout acima de 2 s por 10 minutos", com link para o runbook.', a:'bom', why:'Sintoma no fluxo mais importante, com duração e instrução do que fazer.'},
+  {q:'Um e-mail para cada requisição que devolve 404.', a:'ruido', why:'404 é comum (links velhos, robôs). Sem taxa e sem duração, gera centenas de mensagens que ninguém lê.'}
+]});
+
+/* ===== Quiz de fixação ===== */
+(function(){
+  const quiz=[
+    {tag:'Conceito', q:'Qual a diferença entre métricas, logs e traces?', a:'<b>Métricas</b> são números ao longo do tempo (ótimas para painel e alerta); <b>logs</b> são registros de eventos detalhados; <b>traces</b> mostram o caminho de uma requisição entre serviços.'},
+    {tag:'Conceito', q:'Quais são os 4 sinais de ouro?', a:'<b>Latência</b>, <b>tráfego</b>, <b>erros</b> e <b>saturação</b>.'},
+    {tag:'Prometheus', q:'O Prometheus recebe as métricas ou vai buscá-las?', a:'Vai buscar: é o modelo <b>pull</b>. A cada intervalo ele faz GET em <span class="code">/metrics</span> de cada alvo. Se a coleta falha, <span class="code">up</span> vira 0.'},
+    {tag:'PromQL', q:'Por que usar <span class="code">rate()</span> sobre <span class="code">http_requests_total</span>?', a:'Porque é um <b>contador</b>, que só cresce. O <span class="code">rate()</span> dá a velocidade (requisições por segundo) e trata os reinícios do contador.'},
+    {tag:'PromQL', q:'Por que olhar o p95 da latência e não a média?', a:'A média esconde os casos lentos. O <b>p95</b> mostra o tempo que 5% dos usuários superam, que é o que gera reclamação.'},
+    {tag:'Alertas', q:'O que o campo <span class="code">for: 30s</span> faz numa regra de alerta?', a:'A condição precisa ficar verdadeira por 30 s seguidos. Até lá o alerta fica <b>pending</b>; depois, <b>firing</b>. Evita alertar por um soluço.'},
+    {tag:'Alertas', q:'O que é fadiga de alertas e como evitar?', a:'É quando há tantos alertas inúteis que o time passa a ignorá-los. Evite alertando <b>sintomas</b>, com <b>duração</b>, <b>severidade</b> e só o que <b>exige ação</b>.'},
+    {tag:'ChatOps', q:'O que é ChatOps e por que a URL do webhook é um segredo?', a:'Levar deploys e alertas para o <b>chat da equipe</b>. Quem tiver a URL consegue postar no canal, então ela fica nos <i>Secrets</i> do GitHub e fora do Git.'}
+  ];
+  const list=document.getElementById('quizList');
+  quiz.forEach((it,k)=>{
+    const c=document.createElement('div'); c.className='qcard';
+    c.innerHTML='<button class="qhead"><span class="qtext"><b style="color:var(--text-faint); font-family:var(--mono); font-size:.8em;">Q'+(k+1)+'.</b> '+it.q+'</span><span class="qtag">'+it.tag+'</span><span class="chev">＋</span></button><div class="qbody"><div class="qanswer">'+it.a+'</div></div>';
+    list.appendChild(c);
+  });
+  bindQ(list);
+})();
+</script>
+
+</body>
+</html>
